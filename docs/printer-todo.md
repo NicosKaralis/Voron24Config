@@ -8,7 +8,48 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 
 ---
 
-### P1 `[ ]` PID tune the hotend
+### P1 `[ ]` Klipper starts with the new Cartographer plugin
+- **Why:** F21 moved to `cartographer3d-plugin` 1.11.0 and firmware 6.1.0. Nothing in their
+  docs names Klipper v0.14 / Python 3.13, so this is the real compatibility test.
+- **How:** after flashing (F20) and loading the repo's config, restart Klipper.
+  - Mainsail must show no errors.
+  - `mcu cartographer` must be connected.
+  - `temperature_sensor cartographer` must show a temperature.
+- **If the plugin fails to load:** check its GitHub issues for Klipper v0.14, or pin an
+  older plugin version. Don't go back to the legacy plugin.
+- **Closes:** part of F21.
+
+### P2 `[ ]` Cartographer scan calibration
+- **Why:** the old scan model was removed with the old plugin. Without a new one, `G28`, QGL
+  and bed mesh can't work.
+- **How:**
+  1. `BED_MESH_CLEAR`, so the stale mesh from the old probe can't affect the calibration.
+     `PRINT_START` makes a new mesh on every print.
+  2. `G28 X Y`
+  3. `CARTOGRAPHER_SCAN_CALIBRATE`. It moves to the mesh's zero reference (175, 175).
+  4. `TESTZ Z=-0.01`, repeated until the nozzle is about 0.1 mm off the bed (paper drag).
+     `ABORT` cancels.
+  5. `ACCEPT`, then `SAVE_CONFIG`.
+- **Then:** check that `G28` works.
+- **Closes:** part of F21.
+
+### P3 `[ ]` Cartographer touch calibration and z-offset
+- **Why:** `PRINT_START` now uses `CARTOGRAPHER_TOUCH_HOME` for the real Z0.
+- **Before:** the nozzle must be clean, and the probe must sit **2.6 to 3 mm above the nozzle**.
+  Cartographer warns that a misconfigured touch can damage the printer.
+- **How:**
+  1. `G28`, then `QUAD_GANTRY_LEVEL`. Touch needs a level gantry.
+  2. `M109 S150`.
+  3. `CARTOGRAPHER_TOUCH_CALIBRATE`, then `SAVE_CONFIG`. If it fails, retry with `START=` or
+     `MAX=` as their docs describe.
+- **Then:**
+  1. Do a first layer test and adjust with
+     `SET_GCODE_OFFSET Z_ADJUST=±0.01 MOVE=1`.
+  2. `Z_OFFSET_APPLY_PROBE`, then `SAVE_CONFIG`.
+  3. Revisit the hard-coded `SET_GCODE_OFFSET Z=0.05` in `PRINT_START` (F32).
+- **Closes:** F21.
+
+### P4 `[ ]` PID tune the hotend
 - **Why:** F10 put the hotend's thermal runaway protection back to Klipper's defaults. A good
   PID tune keeps it from tripping falsely.
 - **How:** `PID_CALIBRATE HEATER=extruder TARGET=250`, then `SAVE_CONFIG`.
@@ -18,14 +59,14 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     loosen `verify_heater`.
 - **Closes:** F10.
 
-### P2 `[ ]` PID tune the bed
+### P5 `[ ]` PID tune the bed
 - **Why:** the old tune is from the previous install. Re-tune as part of re-running all
   calibrations.
 - **How:** `PID_CALIBRATE HEATER=heater_bed TARGET=100`, then `SAVE_CONFIG`. Use the bed
   temperature you print most often at (ASA ≈ 100–110).
 - **Closes:** part of F32.
 
-### P3 `[ ]` `PRINT_END` at the edge of the build volume
+### P6 `[ ]` `PRINT_END` at the edge of the build volume
 - **Why:** F11 rewrote `PRINT_END` so it can't fail near the axis limits and leave the heaters on.
 - **How:**
   1. `G28`, `M104 S200`, then wait.
@@ -36,7 +77,7 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   4. Repeat from a normal position (e.g. `G1 X175 Y175 Z20`).
 - **Closes:** F11.
 
-### P4 `[ ]` BTT Pi fan runs
+### P7 `[ ]` BTT Pi fan runs
 - **Why:** F12 changed the Pi fan from a fan nobody switched on to one that follows the Pi's
   temperature.
 - **How:**
@@ -50,7 +91,7 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
      today. If it is, real speed control is possible later; no config change until then.
 - **Closes:** F12.
 
-### P5 `[ ]` Vibrations / input shaper
+### P8 `[ ]` Vibrations / input shaper
 - **Why:**
   - The HULA feet change how the frame sits on the table.
   - The old Y result (`zv @ 42.6 Hz`) was low for a 350.

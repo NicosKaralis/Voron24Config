@@ -164,7 +164,7 @@ Things from the old card that this repo doesn't hold:
 
 ### F10 `[~]` Thermal runaway protection is loosened
 - **Done in config:** the section was removed, so Klipper's defaults apply; a comment explains
-  why. **Still to do on the printer:** P1 in [printer-todo.md](printer-todo.md).
+  why. **Still to do on the printer:** P4 in [printer-todo.md](printer-todo.md).
 - **Where:** `[verify_heater extruder]` (L368–372)
 - **Problem:** `hysteresis: 50`, `check_gain_time: 120`. The defaults are 5 and 20. With these
   values the hotend can drift up to 50 °C from target for a long time before Klipper notices.
@@ -181,7 +181,7 @@ Things from the old card that this repo doesn't hold:
   - All moves are absolute and clamped to the axis limits, after removing the G-code offset.
   - Park position: rear centre, from `axis_maximum`.
 - Happy Hare (F25) will add `MMU_END` and drop the retract. Keep the heaters-first order.
-- **Still to do on the printer:** P3 in [printer-todo.md](printer-todo.md).
+- **Still to do on the printer:** P6 in [printer-todo.md](printer-todo.md).
 - **Where:** `[gcode_macro PRINT_END]` (L687–699)
 - **Problem:** it makes a relative `X+20 Y+20` move before `TURN_OFF_HEATERS`. If the print
   ends past X330 or Y330, the move is out of range and the macro aborts there. The heaters
@@ -202,7 +202,7 @@ Things from the old card that this repo doesn't hold:
     only 0 % or 100 %, so `max_speed` stays 1.0.
 - **Old logs (fan never on):** typical 47 °C, p95 52.7 °C, peak 57.6 °C. Not dangerous, but
   the fan should do its job.
-- **Still to do on the printer:** P4 in [printer-todo.md](printer-todo.md).
+- **Still to do on the printer:** P7 in [printer-todo.md](printer-todo.md).
 - **Where:** `[fan_generic btt_pi_fan]` (L502)
 - **Problem:** no macro calls `SET_FAN_SPEED FAN=btt_pi_fan`, so the Pi has no cooling.
 - **Fix:** change it to a `[temperature_fan btt_pi_fan]` driven by the host temperature, or a
@@ -229,7 +229,35 @@ Things from the old card that this repo doesn't hold:
   then flash the **Octopus last**. Flashing the bridge takes down the whole bus.
 - Check that the UUIDs are unchanged afterwards with `~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0`.
 
-### F21 `[ ]` Cartographer plugin migration
+### F21 `[~]` Cartographer plugin migration
+- **Decision (user, 2026-12-09):** the new plugin `cartographer3d-plugin` with **firmware 6.1.0**
+  (V3, CAN).
+  - The old `cartographer-klipper` / `[scanner]` plugin is labelled "Legacy (superseded)" in
+    Cartographer's docs, and it broke once already on a newer Klipper.
+  - Klipper v0.14 / Python 3.13 support isn't stated in their docs, so P1 is the test.
+- **Installed on the Pi:** `cartographer3d-plugin` 1.11.0 (pip, in `~/klippy-env`).
+  Firmware 6.1.0 is flashed in F20 with `~/cartographer_firmware/fw_update.sh`.
+- **Done in config:**
+  - `[scanner]` → `[mcu cartographer]` (`canbus_uuid`) + `[cartographer]` (`mcu`, `x_offset: 0`,
+    `y_offset: 21`, `verbose: no`).
+  - Dropped `backlash_comp`, `calibration_method`, `sensor`, `sensor_alt` and `mesh_runs`:
+    the new plugin doesn't have them.
+  - Added `[temperature_sensor cartographer]`.
+  - `[adxl345] cs_pin: cartographer:PA3`.
+  - `[bed_mesh]`: Cartographer's recommended values (`speed: 300`, `horizontal_move_z: 3`,
+    `mesh_pps: 0, 0`, `adaptive_margin: 10`). `probe_count` stays 30×30. `algorithm` removed
+    (no interpolation).
+  - `PRINT_START`: the nozzle pre-warms to 150 during bed heat. After QGL + `G28 Z`:
+    `M109 S150`, then `CARTOGRAPHER_TOUCH_HOME`, then `BED_MESH_CALIBRATE`. That replaces the
+    old `CARTOGRAPHER_TOUCH` after the mesh.
+  - `SAVE_CONFIG`: removed `[scanner model default]` and `[scanner]`, as Cartographer's
+    migration requires. This is the one deliberate exception to "don't edit that block".
+    The old `[bed_mesh default]` profile is stale but harmless, because `PRINT_START` makes
+    a new mesh.
+  - `moonraker.conf`: `[update_manager cartographer]` (old repo) replaced with
+    `cartographer_plugin` (type python, stable), `Cartographer Firmware` and `katapult`.
+- **Still to do on the printer:** P1–P3 in [printer-todo.md](printer-todo.md) (plugin loads,
+  scan calibration, touch calibration and z-offset).
 - **Where:** `[scanner]` (L96–118), the `SAVE_CONFIG` blocks `[scanner model default]` and
   `[scanner]`, and `moonraker.conf` `[update_manager cartographer]` (`channel: dev`).
 - **Problem:** the config uses the old `[scanner]` plugin. Newer Cartographer firmware goes with
