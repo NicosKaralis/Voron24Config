@@ -23,7 +23,12 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   older plugin version. Don't go back to the legacy plugin.
 - **Closes:** part of F21.
 
-### P2 `[ ]` Cartographer scan calibration
+### P2 `[x]` Cartographer scan calibration
+- **Done 2026-12-09:**
+  - The scan model `default` was saved with `SAVE_CONFIG`.
+  - `G28` homes Z at (175, 175), and `M114` shows Z=10 after the z-hop.
+  - `G28` also prints "probe at 175,175 is z=495.99". That's the Z position Klipper assumes
+    before Z has homed, not a real measurement.
 - **Why:** the old scan model was removed with the old plugin. Without a new one, `G28`, QGL
   and bed mesh can't work.
 - **How:**
@@ -37,7 +42,15 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 - **Then:** check that `G28` works.
 - **Closes:** part of F21.
 
-### P3 `[ ]` Cartographer touch calibration and z-offset
+### P3 `[x]` Cartographer touch calibration and z-offset
+- **2026-12-09:**
+  - QGL converged from a 4.97 mm range (gantry sagged while powered off) to 0.0035 mm.
+  - `CARTOGRAPHER_TOUCH_CALIBRATE` at 150 °C gave threshold 1997 and speed 2. Its check passed:
+    a 0.0075 mm range and standard deviation 0.003 mm over 10 touches.
+  - Saved with `SAVE_CONFIG`. `CARTOGRAPHER_TOUCH_HOME` works: at `G1 Z0.1` the paper drags
+    very lightly.
+  - First-layer test print: the hard-coded `SET_GCODE_OFFSET Z=0.05` in `PRINT_START` gives a
+    good first layer. Kept as is; no `Z_OFFSET_APPLY_PROBE` (it would count the 0.05 twice).
 - **Why:** `PRINT_START` now uses `CARTOGRAPHER_TOUCH_HOME` for the real Z0.
 - **Before:** the nozzle must be clean, and the probe must sit **2.6 to 3 mm above the nozzle**.
   Cartographer warns that a misconfigured touch can damage the printer.
@@ -53,7 +66,9 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   3. Revisit the hard-coded `SET_GCODE_OFFSET Z=0.05` in `PRINT_START` (F32).
 - **Closes:** F21.
 
-### P4 `[ ]` PID tune the hotend
+### P4 `[x]` PID tune the hotend
+- **2026-12-09:** at 250 °C, Kp=15.485, Ki=1.187, Kd=50.518, saved. The old values were
+  25.236 / 1.790 / 88.954. First-layer test print: no heater errors.
 - **Why:** F10 put the hotend's thermal runaway protection back to Klipper's defaults. A good
   PID tune keeps it from tripping falsely.
 - **How:** `PID_CALIBRATE HEATER=extruder TARGET=250`, then `SAVE_CONFIG`.
@@ -63,14 +78,19 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     loosen `verify_heater`.
 - **Closes:** F10.
 
-### P5 `[ ]` PID tune the bed
+### P5 `[x]` PID tune the bed
+- **Done 2026-12-09:** at 100 °C, Kp=43.014, Ki=1.874, Kd=246.793, saved. The old values were
+  56.735 / 1.793 / 448.912. The Shelly showed the heater cycling between about 715 W and 15 W
+  while tuning.
 - **Why:** the old tune is from the previous install. Re-tune as part of re-running all
   calibrations.
 - **How:** `PID_CALIBRATE HEATER=heater_bed TARGET=100`, then `SAVE_CONFIG`. Use the bed
   temperature you print most often at (ASA ≈ 100–110).
 - **Closes:** part of F32.
 
-### P6 `[ ]` `PRINT_END` at the edge of the build volume
+### P6 `[x]` `PRINT_END` at the edge of the build volume
+- **Done 2026-12-09:** at the edge (X345 Y345 Z338), `PRINT_END` doesn't lift because Z is
+  already near the top. From Z20 it does lift. No errors, so it behaves as intended.
 - **Why:** F11 rewrote `PRINT_END` so it can't fail near the axis limits and leave the heaters on.
 - **How:**
   1. `G28`, `M104 S200`, then wait.
@@ -81,7 +101,10 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   4. Repeat from a normal position (e.g. `G1 X175 Y175 Z20`).
 - **Closes:** F11.
 
-### P7 `[ ]` BTT Pi fan runs
+### P7 `[~]` BTT Pi fan runs
+- **2026-12-09:** `btt_pi_fan` shows in Mainsail with a temperature. It spins with TARGET=30,
+  and at 45 it switches on and off by itself (watermark control). During the first-layer test
+  print the Pi peaked at 46.8 °C. **Left:** the Noctua pin count (step 5).
 - **Why:** F12 changed the Pi fan from a fan nobody switched on to one that follows the Pi's
   temperature.
 - **How:**
@@ -113,8 +136,10 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   - All states tested by hand from the console: "looks good".
   - Hot-nozzle overlay works: it starts breathing orange above 50 °C and stays until the
     hotend is back below 50 °C.
-  - **Left:** the automatic sequence during a real print (step 5), and the CAN counters with
-    the animations running.
+  - First-layer test print: the sequence looked right; the logo was probably blue while printing
+    (not watched closely).
+  - **Left:** confirm the blue `printing` logo shows through the red face on the next print, and
+    check the CAN counters with the animations running.
 - **Why:** F43 replaced the unused Stealthburner macros with `leds.cfg` (led_effect states).
 - **Install first** (the README's commands):
   ```bash

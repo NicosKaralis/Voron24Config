@@ -480,6 +480,12 @@ The F31 build itself is not approved yet.
 ### F32 `[ ]` Re-tune after the upgrade
 - PID for the extruder and the bed, Cartographer model and touch, pressure advance, extruder
   `rotation_distance`, QGL, and the z-offset (`PRINT_START` hard-codes `SET_GCODE_OFFSET Z=0.05`).
+- **2026-12-09:** PIDs, the scan model and the touch model are done (P2–P5). The first layer is
+  good with the hard-coded `Z=0.05`, so it stays for now.
+  - The plugin saved its touch model with `z_offset = -0.05`, so the two roughly cancel out.
+  - If the offset is ever retuned, do it in one place: the touch model's `z_offset` via
+    `Z_OFFSET_APPLY_PROBE`, and drop the `PRINT_START` line. Changing both would double-count.
+  - Pressure advance, `rotation_distance` and the rest are still open.
 
 ---
 
