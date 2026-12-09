@@ -445,18 +445,19 @@ rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`
 hard-cut the Pi.
 
 **Before implementing:**
-- [ ] From the Pi: `curl -s http://medea.olympus.home.arpa/rpc/Switch.GetStatus?id=0`. This only
-  reads the status. Do **not** test `toggle_after` while the printer is in use.
-- [ ] Settle the password question with the homelab plan. Plan 26's D4 sets a web UI password.
-  If one is set, the script needs digest credentials in `~/.config/shelly.env` on the Pi,
-  never in this repo.
+- [x] From the Pi (2026-12-09):
+  - `getent hosts medea.olympus.home.arpa` gives `192.168.1.6`.
+  - `Switch.GetStatus?id=0` answers with `"output":true`, about 8.5 W and 236 V.
+  - Read-only checks only. Do **not** test `toggle_after` while the printer is in use.
+  - A first run of the same `curl` from the Mac, a few minutes earlier, showed `"output":false`
+    and 0 W, presumably while the printer was switched off (to confirm). The relay's `switch_on` counter went from 2 to 3
+    between the two runs.
+- [x] Password question settled: the Shelly has **no** password (plan 26 A9, `auth_en: false`),
+  so the script needs no credentials.
 - [ ] Measure the Pi's halt time (`sudo shutdown -h now`, watch the Shelly's power draw in HA).
-- [ ] On the new SD card:
-  - Reinstall the `gcode_shell_command` extension. It comes from KIAUH, not mainline Klipper,
-    and `config_backup.cfg` needs it too.
-  - Check that Mainsail's host "Shutdown" works, which proves Moonraker has shutdown
-    permission (polkit).
-  - Check that `getent hosts medea.olympus.home.arpa` resolves on the Pi.
+- [x] `gcode_shell_command` installed on the new card (via KIAUH).
+- [ ] Check that Mainsail's host "Shutdown" works, which proves Moonraker has shutdown
+  permission (polkit). This is a separate decision, not tested yet.
 
 ### F32 `[ ]` Re-tune after the upgrade
 - PID for the extruder and the bed, Cartographer model and touch, pressure advance, extruder
