@@ -81,8 +81,40 @@ Nothing below can be configured without these.
   an expired token fails silently. Note the expiry date and set a reminder.
 
 ### F03 `[ ]` Restore onto the new card
+**New card:**
+- Image: BTT `BIGTREETECH-CB1 3.1.0-26.05.0-trunk`, Debian 13 (trixie).
+  - Kernel `7.0.2-vendor-sunxi64`, Python 3.13.5.
+  - This is an Armbian *trunk* build, i.e. a development snapshot.
+- It ships Klipper, Moonraker, Mainsail, KIAUH, Katapult, KlipperScreen, Crowsnest, Sonar,
+  timelapse and print_area_bed_mesh.
+- CAN already works: the image's `/etc/network/interfaces.d/can0` gives 1 Mbit and qlen 1024.
+  All 3 UUIDs answer.
+
+**Packages held on purpose (2026-12-09):**
+- `linux-image-vendor-sunxi64`, `linux-dtb-vendor-sunxi64`,
+  `armbian-bsp-cli-bigtreetech-cb1-vendor` and `armbian-firmware`.
+  `armbian-plymouth-theme` was already held by the image.
+- Reason: CAN (gs_usb), USB and Wi-Fi depend on BTT's vendor kernel and the firmware that
+  goes with it.
+- Before un-holding (`sudo apt-mark unhold <pkg>`), have the old SD card or a fresh image at
+  hand.
+- `apt upgrade` (not `full-upgrade`) was run with these holds in place.
+
+**Repo aligned with the new card (2026-12-09):**
+- `mainsail.cfg` now links to `mainsail-config/mainsail.cfg` instead of `client.cfg`. Both
+  exist; `mainsail.cfg` is the current name.
+- `moonraker.conf`:
+  - added `[update_manager crowsnest]` (from the image)
+  - added `persistent_files: config.json` to Mainsail
+  - Sonar now uses `system_dependencies` (from the image)
+  - added `FC00::/7` to `trusted_clients`
+- MQTT removed: `[mqtt]` in `moonraker.conf` and the `PUBLISH_STATUS` macro. Nothing used them
+  and there's no broker. If one is added later, it goes on argus.
+- Kept: `[spoolman]`, `[wled overhead]`, and the repo's KlipperScreen entry (it uses the
+  current `virtualenv` option).
+
 Things from the old card that this repo doesn't hold:
-- [ ] CAN interface config (see F00).
+- [x] CAN interface config: the image already ships the same one (1 Mbit, qlen 1024).
 - [ ] Crontab for `biqu`: `0 */6 * * * /usr/bin/bash /home/biqu/printer_data/config/autocommit.sh >/dev/null 2>&1`.
   Only after F02. It pushes to `main`, so it should stay off while this branch isn't merged,
   or the new card would push its fresh config over `main`.
