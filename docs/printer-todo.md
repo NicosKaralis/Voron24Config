@@ -106,7 +106,15 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 - **When:** after the toolhead hardware is final (cutter, sensors), or it has to be done twice.
 - **Closes:** F30.
 
-### P9 `[ ]` Toolhead LEDs (`feat/leds`)
+### P9 `[~]` Toolhead LEDs (`feat/leds`)
+- **2026-12-09:**
+  - `led_effect` installed. Klipper starts with `leds.cfg`, so the single-LED syntax
+    `sb_leds (1)` works.
+  - All states tested by hand from the console: "looks good".
+  - Hot-nozzle overlay works: it starts breathing orange above 50 °C and stays until the
+    hotend is back below 50 °C.
+  - **Left:** the automatic sequence during a real print (step 5), and the CAN counters with
+    the animations running.
 - **Why:** F43 replaced the unused Stealthburner macros with `leds.cfg` (led_effect states).
 - **Install first** (the README's commands):
   ```bash
