@@ -207,11 +207,21 @@ Things from the old card that this repo doesn't hold:
 - `PRINT_START` calls `CARTOGRAPHER_TOUCH`. Check that the command still exists, and update the
   `[adxl345] cs_pin: scanner:PA3` reference.
 
-### F22 `[ ]` Update channels
-- **Where:** `moonraker.conf`. `[update_manager] channel: dev` puts Klipper and Moonraker on
+### F22 `[x]` Update channels
+- **Where:** `moonraker.conf`. `[update_manager] channel: dev` put Klipper and Moonraker on
   the dev branch. Cartographer and tmc_autotune are also on `dev`.
-- **Decision needed:** `stable` is safer. `dev` might be required for recent Happy Hare and
-  Cartographer. Pick one deliberately.
+- **Decision (user, 2026-12-09): `stable`.** It's done before the new card is set up, so the
+  install starts on it.
+- **Done in config:** the global `[update_manager]` channel is now `stable` (Klipper and
+  Moonraker).
+- **Not changed, on purpose:**
+  - `[update_manager cartographer]` gets replaced when moving to the new plugin (F21); set
+    its channel there.
+  - `[update_manager klipper_tmc_autotune]` stays `dev`. It's meant to follow its `main`
+    branch. Check at install time whether it publishes release tags; `stable` only works
+    if it does.
+- **If Happy Hare or Cartographer turns out to need a newer Klipper than `stable`**, revisit
+  this for Klipper only.
 
 ---
 
