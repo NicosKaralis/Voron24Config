@@ -454,10 +454,28 @@ hard-cut the Pi.
     between the two runs.
 - [x] Password question settled: the Shelly has **no** password (plan 26 A9, `auth_en: false`),
   so the script needs no credentials.
-- [ ] Measure the Pi's halt time (`sudo shutdown -h now`, watch the Shelly's power draw in HA).
+- [x] Measure the Pi's halt time (2026-12-09): about **5 s**. `toggle_after` stays at **90 s**
+  on purpose, as a safety margin (user's decision), so plan 26's 3 min check is unchanged.
 - [x] `gcode_shell_command` installed on the new card (via KIAUH).
-- [ ] Check that Mainsail's host "Shutdown" works, which proves Moonraker has shutdown
-  permission (polkit). This is a separate decision, not tested yet.
+- [x] Check that Mainsail's host "Shutdown" works, which proves Moonraker has shutdown
+  permission (polkit). Done 2026-12-09: the 5 s halt test used Mainsail's Shutdown button.
+
+**2026-12-09, hard power cut:** HA's guarded switch (`switch.office_voron_power_guarded`) cut the
+Shelly with the Pi still running. The card came through clean: no ext4 errors or orphan
+recovery in `dmesg`; root mounted read-only, then read-write; initramfs ran the fsck. The
+Moonraker job history (244 jobs) hasn't been rechecked.
+
+**Safe manual off from HA (plan 26, approved by the user):** HA first POSTs
+`/machine/shutdown` to Moonraker, and only if that succeeds arms the Shelly with
+`Switch.Set on=true toggle_after=90`. Nothing changes on the printer. It needs:
+- the polkit permission above;
+- Moonraker accepting the call from argus (192.168.1.39). This is covered by `192.168.0.0/16` in
+  `[authorization] trusted_clients`, so don't narrow that range without updating plan 26.
+- Live since homelab PR 532. First real run (2026-12-09): the Pi shut down, and the Shelly cut
+  power about 90 s later.
+- `Shelly.Reboot` doesn't drop the relay, so a Shelly software reboot never cuts the printer.
+
+The F31 build itself is not approved yet.
 
 ### F32 `[ ]` Re-tune after the upgrade
 - PID for the extruder and the bed, Cartographer model and touch, pressure advance, extruder
