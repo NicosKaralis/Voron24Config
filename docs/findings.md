@@ -176,12 +176,16 @@ Things from the old card that this repo doesn't hold:
 - **Fix:** change it to a `[temperature_fan btt_pi_fan]` driven by the host temperature, or a
   `[controller_fan]`. Check that the fan is really wired to PD14.
 
-### F13 `[ ]` Hotend fan on 33 kHz software PWM on the SB2209
+### F13 `[x]` Hotend fan on 33 kHz software PWM on the SB2209
 - **Where:** `[heater_fan hotend_fan]` (L432–436), `cycle_time: 0.00003`
-- **Problem:** this is software PWM at 33 kHz, which loads the RP2040's timers heavily. It
-  risks "Timer too close" errors, more so once Happy Hare adds sensors and sync traffic to the
-  same MCU.
-- **Fix:** delete `cycle_time`. A 2-wire hotend fan only needs to be on or off.
+- **Correction (2026-12-09):** the first review overstated this.
+  - The fan runs at the default `fan_speed` 1.0. At 0 % or 100 % Klipper holds the pin steady
+    and doesn't switch it, so there was no timer load in practice. The old logs show no timer
+    errors either.
+  - The risk was only latent: it would appear if someone set a partial `fan_speed`.
+  - So this is a cleanup, not a safety fix.
+- **Done in config:** `cycle_time` removed, with a comment saying not to add it back.
+- No test on the printer needed: the fan behaves exactly the same.
 
 ---
 
