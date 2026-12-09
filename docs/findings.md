@@ -236,10 +236,9 @@ Things from the old card that this repo doesn't hold:
   then flash the **Octopus last**. Flashing the bridge takes down the whole bus.
 - Check that the UUIDs are unchanged afterwards with `~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0`.
 
-**Done 2026-12-09.** Klipper was stopped during flashing. Build settings are saved on the Pi in
-`~/firmware-configs/` (`sb2209.config`, `octopus.config`). Build with
-`make menuconfig KCONFIG_CONFIG=~/firmware-configs/<board>.config`, then `make clean` and
-`make` with the same `KCONFIG_CONFIG`.
+**Done 2026-12-09.** Klipper was stopped during flashing. Build settings are kept in this repo
+in [`firmware/`](../firmware/README.md) (`sb2209.config`, `octopus.config`), together with the
+rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`.
 
 | Board | Firmware | Method | Notes |
 |---|---|---|---|

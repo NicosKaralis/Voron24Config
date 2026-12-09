@@ -24,6 +24,7 @@ lives at `~/printer_data/config` on a BTT Pi (user `biqu`). This checkout is a w
 | `moonraker.conf` | Moonraker: Spoolman, MQTT, WLED, update_manager |
 | `KlipperScreen.conf`, `crowsnest.conf`, `sonar.conf` | Pi services |
 | `docs/findings.md` | **Ordered list of open issues and the upgrade plan — work through it in order** |
+| `firmware/` | Klipper `make menuconfig` settings for the SB2209 and the Octopus, plus how to rebuild and flash them (`firmware/README.md`). Update after every firmware rebuild |
 | `docs/printer-todo.md` | Checks and calibrations that can only be done on the running printer, in order of relevance. When a finding needs one, add it here and link it from the finding |
 
 Stale files that aren't included anywhere: `[Cartographer]350 Model VORON 2.4 AUG.cfg`,
