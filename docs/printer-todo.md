@@ -118,7 +118,25 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
      today. If it is, real speed control is possible later; no config change until then.
 - **Closes:** F12.
 
-### P8 `[ ]` Vibrations / input shaper
+### P8 `[~]` Vibrations / input shaper
+- **2026-12-09, first run (hardware not final yet):**
+  - Belts were about 200 Hz, loosened to about 120 Hz with A and B equal (phone app).
+  - `MEASURE_AXES_NOISE`: 63 (x), 113 (y), 100 (z).
+  - X: `mzv` at 56.8 Hz, max_accel up to 9500. Before: `mzv` at 61.6.
+  - Y: `mzv` at 41.6 Hz, max_accel up to 5100. Before: `zv` at 42.6.
+  - `max_accel: 5000` stays: Y allows 5100.
+  - Y stays around 41–42 Hz even with the new feet and belt tension. That's typical for a
+    350 2.4 (the Y axis moves the whole gantry).
+  - Graphs, drawn on the Mac with Klipper's scripts (the Pi's klippy-env has no matplotlib):
+    - X: one clean peak at about 55 Hz.
+    - Y: one clean peak at about 40 Hz.
+    - Neither has a second strong peak.
+  - Belt check (`TEST_RESONANCES AXIS=1,1` and `AXIS=1,-1`, `OUTPUT=raw_data`, compared with
+    `graph_accelerometer.py`):
+    - The A and B curves have their peaks at the same frequencies (about 41, 56 and 90 Hz).
+    - Only the heights differ a little.
+    - So the belts are matched.
+  - **Left:** redo it once the cutter and sensors are fitted.
 - **Why:**
   - The HULA feet change how the frame sits on the table.
   - The old Y result (`zv @ 42.6 Hz`) was low for a 350.
