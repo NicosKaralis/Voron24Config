@@ -1,0 +1,273 @@
+# Findings & upgrade plan
+
+Review of the config as of commit `815b72a`. At that point the printer ran Klipper
+`v0.12.0-286-g81de9a86`, Moonraker `v0.9.2-6` and Mainsail `v2.12.0`.
+Branch: `feat/firmware-upgrade`.
+
+Work through the items **in order**. Each phase assumes the ones before it are done.
+Status: `[ ]` open · `[~]` in progress · `[x]` done · `[-]` won't do. Next to the status,
+record the decision you made and any results from the printer.
+
+Line numbers are for `printer.cfg` at `815b72a` and will move as the file changes.
+
+---
+
+## Phase 0 — Before touching anything
+
+### F00 `[ ]` Confirm the rollback point
+- The old SD card is kept. Before flashing, also note the current MCU firmware versions
+  (Mainsail → Machine → System Loads / `version` in klippy.log) for the Octopus, the SB2209 and
+  the Cartographer.
+
+### F01 `[ ]` Collect the pins for the new hardware
+Nothing below can be configured without these.
+
+| Device | Board | Pin(s) | Notes |
+|---|---|---|---|
+| Blobifier servo | ? | ? | already wired |
+| Blobifier other I/O (if any) | ? | ? | |
+| Toolhead sensor 1 (pre-gear / extruder entry?) | SB2209 | ? | |
+| Toolhead sensor 2 (toolhead / post-gear?) | SB2209 | ? | |
+| Cutter | — | — | Filametrix-style needs no pins, only a cut position (X/Y) |
+| EMU MCU(s) | ? | CAN UUID / serial | |
+| Shelly Gen4 | network | IP | see F31 |
+
+---
+
+## Phase 1 — Safety fixes (can go in now, independent of Happy Hare)
+
+### F10 `[ ]` Thermal runaway protection is loosened
+- **Where:** `[verify_heater extruder]` (L368–372)
+- **Problem:** `hysteresis: 50`, `check_gain_time: 120`. The defaults are 5 and 20. With these
+  values the hotend can drift up to 50 °C from target for a long time before Klipper notices.
+- **Fix:** delete the section, or set it back to the defaults. Then run
+  `PID_CALIBRATE HEATER=extruder TARGET=250` and `SAVE_CONFIG`.
+- If that causes false trips, find the cause instead of widening the limits again. Likely
+  causes: 2-wire PT100 noise, or the part fan blowing on the block (needs a silicone sock).
+
+### F11 `[ ]` `PRINT_END` can leave the heaters on
+- **Where:** `[gcode_macro PRINT_END]` (L687–699)
+- **Problem:** it makes a relative `X+20 Y+20` move before `TURN_OFF_HEATERS`. If the print
+  ends past X330 or Y330, the move is out of range and the macro aborts there. The heaters
+  stay on until `idle_timeout` turns them off after 30 min.
+- **Fix:** turn off the heaters first. Then make the escape move clamped/absolute, and clamp
+  the Z lift to `axis_maximum.z`.
+- This macro gets rewritten for Happy Hare anyway (F25), so fix it there and keep the
+  heaters-first order.
+
+### F12 `[ ]` BTT Pi fan is never switched on
+- **Where:** `[fan_generic btt_pi_fan]` (L502)
+- **Problem:** no macro calls `SET_FAN_SPEED FAN=btt_pi_fan`, so the Pi has no cooling.
+- **Fix:** change it to a `[temperature_fan btt_pi_fan]` driven by the host temperature, or a
+  `[controller_fan]`. Check that the fan is really wired to PD14.
+
+### F13 `[ ]` Hotend fan on 33 kHz software PWM on the SB2209
+- **Where:** `[heater_fan hotend_fan]` (L432–436), `cycle_time: 0.00003`
+- **Problem:** this is software PWM at 33 kHz, which loads the RP2040's timers heavily. It
+  risks "Timer too close" errors, more so once Happy Hare adds sensors and sync traffic to the
+  same MCU.
+- **Fix:** delete `cycle_time`. A 2-wire hotend fan only needs to be on or off.
+
+---
+
+## Phase 2 — Firmware upgrade
+
+### F20 `[ ]` Flash order on the CAN bus
+- The Octopus is the USB-to-CAN bridge.
+- Flash the CAN nodes first (SB2209 `7556092734cd`, Cartographer `370298fe694f`) using Katapult,
+  then flash the **Octopus last**. Flashing the bridge takes down the whole bus.
+- Check that the UUIDs are unchanged afterwards with `~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0`.
+
+### F21 `[ ]` Cartographer plugin migration
+- **Where:** `[scanner]` (L96–118), the `SAVE_CONFIG` blocks `[scanner model default]` and
+  `[scanner]`, and `moonraker.conf` `[update_manager cartographer]` (`channel: dev`).
+- **Problem:** the config uses the old `[scanner]` plugin. Newer Cartographer firmware goes with
+  a new plugin that has a different config section and commands.
+- **Fix:** follow the current Cartographer docs for the firmware version you flash. Expect to
+  redo the scan model, the touch threshold and the z-offset.
+- `PRINT_START` calls `CARTOGRAPHER_TOUCH`. Check that the command still exists, and update the
+  `[adxl345] cs_pin: scanner:PA3` reference.
+
+### F22 `[ ]` Update channels
+- **Where:** `moonraker.conf`. `[update_manager] channel: dev` puts Klipper and Moonraker on
+  the dev branch. Cartographer and tmc_autotune are also on `dev`.
+- **Decision needed:** `stable` is safer. `dev` might be required for recent Happy Hare and
+  Cartographer. Pick one deliberately.
+
+---
+
+## Phase 3 — Happy Hare + EMU + Blobifier + cutter + sensors
+
+### F23 `[ ]` Extruder settings for the MMU
+- **Where:** `[tmc2209 extruder]` L379 and `[extruder]`
+- `stealthchop_threshold: 999999` puts the extruder in stealthChop. Set it to `0`
+  (spreadCycle) for torque during loads, gear sync and tip handling.
+- Add `max_extrude_only_distance` (about 200) and `max_extrude_cross_section` (about 5). The
+  default of 50 mm makes Happy Hare's long extruder-only moves fail.
+- `microsteps: 16` is acceptable. Recheck `rotation_distance` after the gear changes, if any.
+
+### F24 `[ ]` Remove macros that Happy Hare replaces or wraps
+- Local `PAUSE`, `RESUME`, `CANCEL_PRINT` and `_TOOLHEAD_PARK_PAUSE_CANCEL` (L585–748) are old
+  copies that override `mainsail.cfg`. Delete them and customise through `_CLIENT_VARIABLE`.
+- Remove `Load_FILAMENT` / `Unload_FILAMENT` (L750–796). `MMU_LOAD`, `MMU_UNLOAD` and
+  `MMU_EJECT` take their place.
+- `SET_ACTIVE_SPOOL` / `CLEAR_ACTIVE_SPOOL` (L29–46): Happy Hare manages the Spoolman spool per
+  gate. Decide whether to keep these.
+
+### F25 `[ ]` `PRINT_START` / `PRINT_END` integration
+- **Start:** add `MMU_START_SETUP`, `MMU_START_CHECK` and `MMU_START_LOAD_INITIAL_TOOL`, and pass
+  `INITIAL_TOOL` and `REFERENCED_TOOLS` from the slicer (OrcaSlicer start gcode).
+- **End:** add `MMU_END`, and drop the fixed `E-10` retract. Keep the F11 fix.
+- Decide where the purge goes: the Blobifier, or the current prime line at Y4.
+
+### F26 `[ ]` Physical layout at the back of the bed
+- `NOZZLE_CLEAN` (`cleaner.cfg`) wipes X80→140 at Y350, Z3.
+- Map out where the Blobifier, its brush, the cutter's cut position and the existing brush sit.
+  Check none of them collide.
+- The Blobifier brush may replace `NOZZLE_CLEAN`.
+
+### F27 `[ ]` Toolhead sensors, cutter, Blobifier config
+- These go in Happy Hare's `mmu_hardware.cfg` and `mmu_parameters.cfg`, plus the Blobifier
+  macros. Needs the pins from F01.
+- Also check how much load is left on the SB2209 (see F13).
+
+---
+
+## Phase 4 — Calibration after hardware changes
+
+### F30 `[ ]` Input shaper
+- Redo it. The HULA feet change how the frame couples to the table, and the cutter and
+  sensors change toolhead mass.
+- The current Y result, `zv @ 42.6 Hz`, is low for a 350 V2.4, so check belt tension first.
+- Run `SHAPER_CALIBRATE` with the Cartographer ADXL, then `SAVE_CONFIG`. Do it **after** the
+  toolhead hardware is final.
+- Then retune `max_accel` (currently 5000).
+
+### F31 `[ ]` Shelly 1PM Gen4 `medea`: power off after the current print — design decided
+**Context (from the user):**
+- The Shelly is `medea.olympus.home.arpa`. Today it's at `.46`; plan 26 moves it to
+  `192.168.1.6` (static), and DNS follows. **The printer uses only the name**, so if DNS and the
+  device disagree, the call fails and the run aborts safely. The printer resolves local DNS. The
+  Shelly has no password (plan 26 A9), LAN only.
+- No MQTT broker. HA polls Moonraker every 10 s, so nothing goes in `moonraker.conf` `[mqtt]`.
+  If a broker is added later, it runs on argus, with Moonraker as a client.
+- Power use is already monitored in Home Assistant.
+- The BTT Pi runs on the printer's PSU. Powering back on is done from Home Assistant.
+- There are physical switches before and after the Shelly.
+- **No manual power-off macro is wanted.** The user wants an opt-in "power off when the current
+  print is done", which moves from an HA automation to the printer itself.
+- The HA side is in homelab plan 26 (`olympus/docs/plans/olympus-plan-26.md`, read-only from
+  here). These user decisions from that plan apply here:
+  - **A3:** after a power cut the printer stays off.
+  - **A5:** no power-off after a cancelled print or an error.
+  - **A7:** if the Pi doesn't go down, cut anyway.
+
+**Design (printer side):**
+1. **Arm/disarm:** macro `POWER_OFF_AFTER_PRINT ENABLE=1|0`. Not persisted, on purpose: a Klipper
+   restart resets everything to `idle`/`false`, so it's never left armed by accident.
+   - ENABLE=1 with no print running is allowed. It applies to the next print that completes.
+   - ENABLE=0 before the print ends → `idle`. ENABLE=0 during cooling → `aborted`/`disarmed`.
+
+   **Interface contract with HA (plan 26). Don't change it without updating the plan.**
+   The variables live on `gcode_macro _POWER_OFF_AFTER_PRINT`. Moonraker returns their names in
+   lowercase.
+
+   | Variable | Values |
+   |---|---|
+   | `armed` | bool. True from ENABLE=1 until the run ends (aborted or powered off) or ENABLE=0. Stays true during `cooling` and `shutting_down` |
+   | `state` | `idle` (default, after a restart, or disarmed before the end) · `armed` · `cooling` · `shutting_down` · `aborted`. Each state persists until the next change |
+   | `reason` | Only set with `aborted`, otherwise empty: `disarmed` · `new_print` · `timeout` · `shelly_failed` |
+   | `message` | Human-readable detail, e.g. "Extruder 62 °C, bed 45 °C after 60 min" |
+
+   There's no timestamp, because Klipper macros have no wall clock; HA uses `last_changed`.
+   HA doesn't notify on a jump to `idle`.
+2. **Trigger:** the last line of `PRINT_END` calls `_POWER_OFF_AFTER_PRINT_START`. It does
+   nothing unless armed.
+   - `CANCEL_PRINT` and errors never run `PRINT_END`, so A5 holds with no extra logic.
+   - A Klipper error/shutdown stops all macros. The `FIRMWARE_RESTART` afterwards disarms.
+   - It schedules a `delayed_gcode` rather than blocking. This lets the job reach `complete`,
+     and keeps the console usable.
+3. **Cooldown:** a `delayed_gcode` that checks every 30 s and re-schedules itself. It never
+   uses `TEMPERATURE_WAIT`, so it can be stopped.
+   - On the first run: `TURN_OFF_HEATERS`, `M106 S255`, `SET_FAN_SPEED FAN=exhaust_fan SPEED=1`.
+     `hotend_fan` runs by itself above 50 °C.
+   - Each run: if disarmed, abort with `reason=disarmed`. If a new print is
+     `printing`/`paused`, abort with `reason=new_print`. Either way, leave the fans as they are.
+   - Go on when extruder ≤ 50 °C **and** bed ≤ 40 °C.
+   - Give up after 60 min: `aborted`/`timeout`, power stays on.
+4. **Power off:**
+   - Set `state=shutting_down`, then **wait 20 s** (`delayed_gcode`) before doing anything else.
+     HA polls every 10 s, and Moonraker stops answering a few seconds after the shutdown call,
+     so without the pause HA could miss this state. A disarm during these 20 s still aborts
+     (`disarmed`).
+   - `RUN_SHELL_COMMAND CMD=power_off` → `scripts/power_off.sh`, which first calls
+     `http://medea.olympus.home.arpa/rpc/Switch.Set?id=0&on=true&toggle_after=90`.
+   - **The response must contain `"was_on":true`.** Otherwise exit non-zero, set
+     `aborted`/`shelly_failed`, and do NOT shut down.
+   - Then, detached, `POST http://127.0.0.1:7125/machine/shutdown`.
+   - The Shelly cuts power 90 s after being armed, whatever the Pi does (A7). That's about
+     110 s after `shutting_down` appears; HA's "still on after 3 min" check relies on this.
+   - Measure the Pi's halt time once and adjust `toggle_after` if needed. If you do, tell plan 26,
+     because its 3 min check depends on it.
+   - Plan 26 note (a): HA must send no command to the Shelly between `shutting_down` and the
+     power cut. A new `Switch.Set` would probably replace the 90 s timer.
+5. **Happy Hare:** the hook goes after `MMU_END` in `PRINT_END` (F25).
+
+**Do not** add a Moonraker `[power]` device for the Shelly. Its "off" is immediate and would
+hard-cut the Pi.
+
+**Before implementing:**
+- [ ] From the Pi: `curl -s http://medea.olympus.home.arpa/rpc/Switch.GetStatus?id=0`. This only
+  reads the status. Do **not** test `toggle_after` while the printer is in use.
+- [ ] Settle the password question with the homelab plan. Plan 26's D4 sets a web UI password.
+  If one is set, the script needs digest credentials in `~/.config/shelly.env` on the Pi,
+  never in this repo.
+- [ ] Measure the Pi's halt time (`sudo shutdown -h now`, watch the Shelly's power draw in HA).
+- [ ] On the new SD card:
+  - Reinstall the `gcode_shell_command` extension. It comes from KIAUH, not mainline Klipper,
+    and `config_backup.cfg` needs it too.
+  - Check that Mainsail's host "Shutdown" works, which proves Moonraker has shutdown
+    permission (polkit).
+  - Check that `getent hosts medea.olympus.home.arpa` resolves on the Pi.
+
+### F32 `[ ]` Re-tune after the upgrade
+- PID for the extruder and the bed, Cartographer model and touch, pressure advance, extruder
+  `rotation_distance`, QGL, and the z-offset (`PRINT_START` hard-codes `SET_GCODE_OFFSET Z=0.05`).
+
+---
+
+## Phase 5 — Housekeeping
+
+### F40 `[ ]` Chamber sensor pin
+- `[temperature_sensor chamber]` L48–53 still has the vendor comment "Example pin; use your
+  actual pin". PF4 is T0 on the Octopus. Confirm it reads sensibly and fix the comment.
+
+### F41 `[ ]` Timelapse half-enabled
+- `[include timelapse.cfg]` is active while `[timelapse]` is commented out in `moonraker.conf`.
+  If the slicer sends `TIMELAPSE_TAKE_FRAME`, it will error. Enable both or disable both.
+
+### F42 `[ ]` Stale files in the repo
+- `[Cartographer]350 Model VORON 2.4 AUG.cfg` has old UUIDs.
+- `input_shaper.cfg` refers to a USB ADXL with `cs_pin: btt_adxl345:None`.
+- Also: `printer-2025*.cfg`, `.moonraker.conf.bkp`, `gcodes-20261016-115616.zip` (12.7 MB),
+  `logs-*.zip`, `config-*.zip`.
+- `moonraker-sql.db` (about 720 KB) is re-committed on every autocommit run.
+- Decide what to delete or move out, and what to add to `.gitignore`.
+
+### F43 `[ ]` LED status macros unused
+- `STATUS_*` from `stealthburner_leds.cfg` are never called, so the LEDs stay magenta.
+- Wire them into `PRINT_START`, QGL and the other macros, or leave them for Happy Hare's LED
+  effects.
+
+### F44 `[ ]` Misleading comments / leftovers
+- `[quad_gantry_level] speed: 500` says "mm/min", but the unit is mm/s, and it's capped at
+  `max_velocity` 300.
+- Homing speed comments say "maximum 100" while the values are 200.
+- `[temperature_sensor EBB_NTC]` is commented "(commented out)" but it's active.
+- `KlipperScreen.conf` still has `power_devices: example1, example2，example3`. Its
+  `titlebar_items` `MCU`/`Pi` don't match the sensor names `BTT-MCU`/`BTT-PI`. Revisit this
+  if F31 adds a power device.
+
+### F45 `[ ]` Bed mesh every print, full bed
+- `PRINT_START` runs a full 30×30 `BED_MESH_CALIBRATE`. Consider `ADAPTIVE=1`.
+- `print_area_bed_mesh.cfg` is symlinked but not included. Pick one approach.
