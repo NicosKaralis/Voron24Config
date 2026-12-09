@@ -66,7 +66,15 @@ Nothing below can be configured without these.
 | EMU MCUs (5 lanes) | CAN | UUIDs pending | lanes not ready yet. CAN reaches them through a Y splitter in the electronics bay (one leg to the toolhead, one to the EMU, which isn't connected yet). See F04 |
 | Shelly Gen4 | network | IP | see F31 |
 
-### F02 `[~]` GitHub access for autocommit
+### F02 `[x]` GitHub access for autocommit
+- **Done 2026-12-09:**
+  - A fine-grained token for this repo only (Contents read/write) is in the user's password
+    manager.
+  - On the Pi it's in `~/.git-credentials` (mode 600, `credential.helper store` set in the
+    repo), and `git push --dry-run` passes.
+  - The config folder is a clone of `feat/firmware-upgrade`. The image's folder is kept as
+    `~/printer_data/config.image-default`.
+  - **The repo is public** (user's choice, may change later). Never commit secrets.
 - The old card's `~/printer_data/config/.git/config` had a classic GitHub token (`ghp_…`)
   inside the `origin` URL. A classic token can reach every repo on the account.
 - It was never committed to this repo (history checked).

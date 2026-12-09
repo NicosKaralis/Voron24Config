@@ -8,7 +8,11 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 
 ---
 
-### P1 `[ ]` Klipper starts with the new Cartographer plugin
+### P1 `[x]` Klipper starts with the new Cartographer plugin
+- **Done 2026-12-09:**
+  - Klipper `ready` on first start.
+  - `mcu` and `EBBCan` on `v0.14.0-0-gc9559fa0`; `cartographer` on `CARTOGRAPHER V3 6.1.0`.
+  - No config errors and no Moonraker warnings.
 - **Why:** F21 moved to `cartographer3d-plugin` 1.11.0 and firmware 6.1.0. Nothing in their
   docs names Klipper v0.14 / Python 3.13, so this is the real compatibility test.
 - **How:** after flashing (F20) and loading the repo's config, restart Klipper.
