@@ -482,10 +482,24 @@ hard-cut the Pi.
 - `moonraker-sql.db` (about 720 KB) is re-committed on every autocommit run.
 - Decide what to delete or move out, and what to add to `.gitignore`.
 
-### F43 `[ ]` LED status macros unused
-- `STATUS_*` from `stealthburner_leds.cfg` are never called, so the LEDs stay magenta.
-- Wire them into `PRINT_START`, QGL and the other macros, or leave them for Happy Hare's LED
-  effects.
+### F43 `[~]` LED status macros unused
+- **Was:** the `STATUS_*` macros from `stealthburner_leds.cfg` were never called, so the LEDs
+  stayed magenta.
+- **Done in config (branch `feat/leds`, 2026-12-09):**
+  - Replaced `stealthburner_leds.cfg` with `leds.cfg`, based on `klipper-led_effect`.
+  - Three categories, with the colours decided by the user:
+    - **Error:** blinking orange logo (fast), red nozzle.
+    - **Warning:** blinking yellow logo (slow), or steady yellow when the power-off gives up.
+      Plus a hot-nozzle overlay while idle.
+    - **Normal:** logo by phase, nozzle as a work light or breathing while busy.
+  - Hooked into `PRINT_START`, `PRINT_END`, `PAUSE`/`RESUME`, `CANCEL_PRINT`, the idle timeout
+    and Klipper startup. Happy Hare (`mmu`, errors) and F31 (`cooling`, `shutting_down`,
+    `poweroff_aborted`, error) call the same macros later.
+  - Written for today's 3 RGBW LEDs. The BARF swap (10 LEDs) is a search-and-replace,
+    described in `docs/LEDS.md`.
+- **Docs:** [LEDS.md](LEDS.md), with animated swatches generated from `leds.cfg`.
+- **Still to do on the printer:** install `led_effect` and test, P9 in
+  [printer-todo.md](printer-todo.md).
 
 ### F44 `[ ]` Misleading comments / leftovers
 - `[quad_gantry_level] speed: 500` says "mm/min", but the unit is mm/s, and it's capped at

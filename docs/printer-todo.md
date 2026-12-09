@@ -105,3 +105,27 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   3. Retune `max_accel` from the recommended values.
 - **When:** after the toolhead hardware is final (cutter, sensors), or it has to be done twice.
 - **Closes:** F30.
+
+### P9 `[ ]` Toolhead LEDs (`feat/leds`)
+- **Why:** F43 replaced the unused Stealthburner macros with `leds.cfg` (led_effect states).
+- **Install first** (the README's commands):
+  ```bash
+  cd ~ && git clone https://github.com/julianschill/klipper-led_effect.git
+  cd klipper-led_effect && ./install-led_effect.sh
+  ```
+- **How:**
+  1. After a restart: the logo is white with the nozzle off for 10 s, then the nozzle goes to
+     white 10% (`ready`).
+  2. Try each state from the console and compare with [LEDS.md](LEDS.md):
+     - `LED_STATE STATE=heating`, `homing`, `leveling`, `probing`, `printing`, `mmu`,
+       `finished`, `off`, `ready`
+     - `LED_WARNING STATE=paused`, `cooling`, `shutting_down`, `poweroff_aborted`, then `none`
+     - `LED_ERROR`, then `LED_ERROR CLEAR=1`
+  3. **Check the error and warning blinks can be told apart** through the red logo face. If
+     not, adjust the colours.
+  4. Hot overlay: `M104 S100`. Within ~5 s the nozzle breathes orange. `M104 S0`, and once
+     below 50 °C it goes back to white 10%.
+  5. During a real print, watch the sequence in LEDS.md. Check the CAN error counters stay at 0
+     with the animations running (F04).
+- **Closes:** F43.
+

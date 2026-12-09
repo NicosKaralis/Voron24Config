@@ -17,11 +17,11 @@ lives at `~/printer_data/config` on a BTT Pi (user `biqu`). This checkout is a w
 | File | Role |
 |---|---|
 | `printer.cfg` | Main config: hardware, macros, and the `SAVE_CONFIG` block at the bottom |
-| `stealthburner_leds.cfg` | Stealthburner neopixels + `STATUS_*` macros (included) |
+| `leds.cfg` | Toolhead LEDs: neopixel, `led_effect` effects, state table and `LED_STATE`/`LED_WARNING`/`LED_ERROR` (included). Docs and swatches: `docs/LEDS.md`; after changing colours or states run `python3 docs/leds/make_swatches.py` |
 | `cleaner.cfg` | `NOZZLE_CLEAN` brush wipe macro (included) |
 | `config_backup.cfg` | `BACKUP_CFG` → runs `autocommit.sh` (included) |
 | `mainsail.cfg`, `timelapse.cfg`, `print_area_bed_mesh.cfg` | **Symlinks to paths on the Pi.** They don't resolve on the Mac, so don't edit them here |
-| `moonraker.conf` | Moonraker: Spoolman, MQTT, WLED, update_manager |
+| `moonraker.conf` | Moonraker: Spoolman, WLED, update_manager |
 | `KlipperScreen.conf`, `crowsnest.conf`, `sonar.conf` | Pi services |
 | `docs/findings.md` | **Ordered list of open issues and the upgrade plan — work through it in order** |
 | `firmware/` | Klipper `make menuconfig` settings for the SB2209 and the Octopus, plus how to rebuild and flash them (`firmware/README.md`). Update after every firmware rebuild |
