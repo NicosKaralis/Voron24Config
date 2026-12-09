@@ -130,7 +130,9 @@ Things from the old card that this repo doesn't hold:
 
 ## Phase 1 — Safety fixes (can go in now, independent of Happy Hare)
 
-### F10 `[ ]` Thermal runaway protection is loosened
+### F10 `[~]` Thermal runaway protection is loosened
+- **Done in config:** the section was removed, so Klipper's defaults apply; a comment explains
+  why. **Still to do on the printer:** P1 in [printer-todo.md](printer-todo.md).
 - **Where:** `[verify_heater extruder]` (L368–372)
 - **Problem:** `hysteresis: 50`, `check_gain_time: 120`. The defaults are 5 and 20. With these
   values the hotend can drift up to 50 °C from target for a long time before Klipper notices.
