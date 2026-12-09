@@ -124,7 +124,7 @@ Nothing below can be configured without these.
 Things from the old card that this repo doesn't hold:
 - [x] CAN interface config: the image already ships the same one (1 Mbit, qlen 1024).
 - [ ] Crontab for `biqu`: `0 */6 * * * /usr/bin/bash /home/biqu/printer_data/config/autocommit.sh >/dev/null 2>&1`.
-  Only after F02. It pushes to `main`, so it should stay off while this branch isn't merged,
+  **Decision 2026-12-09: stays off until `feat/firmware-upgrade` is merged to `main`.** F02 is done. It pushes to `main`, so it should stay off while this branch isn't merged,
   or the new card would push its fresh config over `main`.
   - **Option to decide then:** replace `autocommit.sh` with **Klipper-Backup**, which is in
     KIAUH's extensions.
@@ -133,17 +133,18 @@ Things from the old card that this repo doesn't hold:
     - `autocommit.sh` is an old copied script whose crontab output goes to `/dev/null`.
     - Klipper-Backup doesn't copy the Moonraker database out of the box. `autocommit.sh` does
       (`moonraker-sql.db`), so check how to keep that if you switch.
-- [ ] `gcode_shell_command.py` into `~/klipper/klippy/extras/`. Install it via KIAUH rather
+- [x] `gcode_shell_command.py` into `~/klipper/klippy/extras/`: installed via KIAUH on
+  2026-12-09, together with TMC autotune (its own installer). Install it via KIAUH rather
   than copying the old file.
-- [ ] Moonraker database: `printer_data/database/` (`moonraker-sql.db`, `data.mdb`) holds job
-  history, Mainsail settings, Spoolman and update-manager state.
-  - Stop Moonraker, copy it, then start it again.
-  - Do this only if the Moonraker version can read it. Otherwise restore only the history
-    (`moonraker-sql.db`).
-- [ ] `moonraker.asvc` (services Moonraker may manage). The old one lists many services that
-  aren't installed (MoonCord, telegram bot, obico, octoeverywhere, ratos-configurator).
-  Rebuild it with the services that really exist on the new card, plus `happy-hare` if its
-  installer doesn't add it.
+- [x] Moonraker database: `moonraker-sql.db` restored from the old card on 2026-12-09.
+  Moonraker reports 244 jobs and 337.6 print hours.
+  - The old copy is healthy: integrity ok, 243 jobs from Dec 2025 to Dec 2026, Mainsail
+    settings, webcams, maintenance, 1 Moonraker user.
+  - Only the SQLite file is restored. `data.mdb`/`lock.mdb` are leftovers from Moonraker's
+    old database format.
+  - The new card's database is kept as `~/printer_data/database.image-default/`.
+- [-] `moonraker.asvc`: **closed, not needed.** The image's file works and Moonraker shows no
+  warnings. If Happy Hare's installer needs an entry, it adds it.
 
 ### F04 `[ ]` CAN topology: Y splitter = a branch on the bus
 - **Today:** the Octopus (the bridge), then a Y splitter in the bay. One leg goes to the SB2209.
