@@ -159,7 +159,18 @@ Things from the old card that this repo doesn't hold:
 - This macro gets rewritten for Happy Hare anyway (F25), so fix it there and keep the
   heaters-first order.
 
-### F12 `[ ]` BTT Pi fan is never switched on
+### F12 `[~]` BTT Pi fan is never switched on
+- **Done in config:** changed to `[temperature_fan btt_pi_fan]` on the Pi's own temperature
+  (`temperature_host`).
+  - Control: watermark, target 45 ± 3 °C, so full speed above 48 and off below 42.
+  - `shutdown_speed: 1.0`.
+  - The `[temperature_sensor BTT-PI]` stays, because MQTT and KlipperScreen use it.
+  - The fan is a Noctua that doesn't start below about 97 % on the Octopus's switched output.
+    That's expected: its electronics reset during each "off" pulse. Watermark control uses
+    only 0 % or 100 %, so `max_speed` stays 1.0.
+- **Old logs (fan never on):** typical 47 °C, p95 52.7 °C, peak 57.6 °C. Not dangerous, but
+  the fan should do its job.
+- **Still to do on the printer:** P4 in [printer-todo.md](printer-todo.md).
 - **Where:** `[fan_generic btt_pi_fan]` (L502)
 - **Problem:** no macro calls `SET_FAN_SPEED FAN=btt_pi_fan`, so the Pi has no cooling.
 - **Fix:** change it to a `[temperature_fan btt_pi_fan]` driven by the host temperature, or a

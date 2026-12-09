@@ -36,7 +36,21 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   4. Repeat from a normal position (e.g. `G1 X175 Y175 Z20`).
 - **Closes:** F11.
 
-### P4 `[ ]` Vibrations / input shaper
+### P4 `[ ]` BTT Pi fan runs
+- **Why:** F12 changed the Pi fan from a fan nobody switched on to one that follows the Pi's
+  temperature.
+- **How:**
+  1. After the restart, check that Mainsail shows `btt_pi_fan` with a temperature.
+  2. `SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=btt_pi_fan TARGET=30`. The fan must spin.
+     If it doesn't, check it's really on FAN4 (PD14) and the FAN4 voltage jumper.
+  3. `SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=btt_pi_fan TARGET=45` to go back to normal.
+     A restart also resets it.
+  4. During a print, check the Pi stays at roughly 48 °C or below.
+  5. Next time the case is open: is the Noctua a 4-pin (PWM) fan? Only 2 wires are used
+     today. If it is, real speed control is possible later; no config change until then.
+- **Closes:** F12.
+
+### P5 `[ ]` Vibrations / input shaper
 - **Why:**
   - The HULA feet change how the frame sits on the table.
   - The old Y result (`zv @ 42.6 Hz`) was low for a 350.
