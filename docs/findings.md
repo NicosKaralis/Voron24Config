@@ -141,7 +141,15 @@ Things from the old card that this repo doesn't hold:
 - If that causes false trips, find the cause instead of widening the limits again. Likely
   causes: 2-wire PT100 noise, or the part fan blowing on the block (needs a silicone sock).
 
-### F11 `[ ]` `PRINT_END` can leave the heaters on
+### F11 `[~]` `PRINT_END` can leave the heaters on
+- **Done in config:**
+  - Heaters and part fan go off first.
+  - The retract only happens if the extruder can extrude.
+  - The bed mesh is cleared before any move.
+  - All moves are absolute and clamped to the axis limits, after removing the G-code offset.
+  - Park position: rear centre, from `axis_maximum`.
+- Happy Hare (F25) will add `MMU_END` and drop the retract. Keep the heaters-first order.
+- **Still to do on the printer:** P3 in [printer-todo.md](printer-todo.md).
 - **Where:** `[gcode_macro PRINT_END]` (L687–699)
 - **Problem:** it makes a relative `X+20 Y+20` move before `TURN_OFF_HEATERS`. If the print
   ends past X330 or Y330, the move is out of range and the macro aborts there. The heaters

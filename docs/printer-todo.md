@@ -25,7 +25,18 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   temperature you print most often at (ASA ≈ 100–110).
 - **Closes:** part of F32.
 
-### P3 `[ ]` Vibrations / input shaper
+### P3 `[ ]` `PRINT_END` at the edge of the build volume
+- **Why:** F11 rewrote `PRINT_END` so it can't fail near the axis limits and leave the heaters on.
+- **How:**
+  1. `G28`, `M104 S200`, then wait.
+  2. `G90`, then `G1 X345 Y345 Z338 F6000`.
+  3. Run `PRINT_END`.
+     - Expected: the heaters turn off straight away, there's no "Move out of range" error,
+       Z stops at 340 and it parks at rear centre.
+  4. Repeat from a normal position (e.g. `G1 X175 Y175 Z20`).
+- **Closes:** F11.
+
+### P4 `[ ]` Vibrations / input shaper
 - **Why:**
   - The HULA feet change how the frame sits on the table.
   - The old Y result (`zv @ 42.6 Hz`) was low for a 350.
