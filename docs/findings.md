@@ -118,6 +118,13 @@ Things from the old card that this repo doesn't hold:
 - [ ] Crontab for `biqu`: `0 */6 * * * /usr/bin/bash /home/biqu/printer_data/config/autocommit.sh >/dev/null 2>&1`.
   Only after F02. It pushes to `main`, so it should stay off while this branch isn't merged,
   or the new card would push its fresh config over `main`.
+  - **Option to decide then:** replace `autocommit.sh` with **Klipper-Backup**, which is in
+    KIAUH's extensions.
+    - It's the maintained version of the same idea: token-based setup, an exclude list (zips,
+      database), and backup on file changes or on a timer.
+    - `autocommit.sh` is an old copied script whose crontab output goes to `/dev/null`.
+    - Klipper-Backup doesn't copy the Moonraker database out of the box. `autocommit.sh` does
+      (`moonraker-sql.db`), so check how to keep that if you switch.
 - [ ] `gcode_shell_command.py` into `~/klipper/klippy/extras/`. Install it via KIAUH rather
   than copying the old file.
 - [ ] Moonraker database: `printer_data/database/` (`moonraker-sql.db`, `data.mdb`) holds job
@@ -223,11 +230,35 @@ Things from the old card that this repo doesn't hold:
 
 ## Phase 2 — Firmware upgrade
 
-### F20 `[ ]` Flash order on the CAN bus
+### F20 `[x]` Flash order on the CAN bus
 - The Octopus is the USB-to-CAN bridge.
 - Flash the CAN nodes first (SB2209 `7556092734cd`, Cartographer `370298fe694f`) using Katapult,
   then flash the **Octopus last**. Flashing the bridge takes down the whole bus.
 - Check that the UUIDs are unchanged afterwards with `~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0`.
+
+**Done 2026-12-09.** Klipper was stopped during flashing. Build settings are saved on the Pi in
+`~/firmware-configs/` (`sb2209.config`, `octopus.config`). Build with
+`make menuconfig KCONFIG_CONFIG=~/firmware-configs/<board>.config`, then `make clean` and
+`make` with the same `KCONFIG_CONFIG`.
+
+| Board | Firmware | Method | Notes |
+|---|---|---|---|
+| SB2209 (RP2040) | Klipper `v0.14.0-0-gc9559fa0` | Katapult over CAN: `flashtool.py -i can0 -u 7556092734cd -f out/klipper.bin` | 16 KiB offset (`0x10004000`), CAN gpio4/5, 1 Mbit, **startup pin `gpio26`** (copied from the old build) |
+| Cartographer V3 (STM32F042) | `CartographerV3_6.1.0_CAN_1M_full_8kib_offset.bin` | Katapult over CAN with the file from `~/cartographer_firmware/firmware/v2-v3/survey/6.1.0/` | 8 KiB offset (`0x8002000`). Use **full**, not lite |
+| Octopus (STM32F446) | Klipper `v0.14.0-0-gc9559fa0` | **No Katapult**: `flashtool.py -i can0 -u baa23c61db8e -r` sends it to the chip's DFU (`0483:df11`), then `make flash FLASH_DEVICE=0483:df11` | 32 KiB offset (`0x8008000`, BTT's bootloader kept), 12 MHz, USB-to-CAN bridge PA11/PA12, CAN PD0/PD1, 1 Mbit |
+
+**Gotchas for next time:**
+- **RP2040 menu:** there's no "Flash chip" option when a bootloader offset is set; that's
+  expected. The CAN settings are now named `CONFIG_RPXXXX_*`.
+- **Cartographer's `fw_update.sh`** refuses to run unless `[mcu cartographer]` is in the
+  Klipper config or log. Flash manually with the file instead, as above.
+- **Octopus DFU:**
+  - `dfu-util` ends with `Error during download get_status` and `make` says "Failed to
+    flash", **after** `File downloaded successfully`. The write is fine.
+  - The board then doesn't re-enumerate. **Power-cycle the printer**, shutting the Pi down
+    cleanly first because it shares the PSU, and the new firmware starts.
+- After the power cycle the bridge moved from USB bus 6 to bus 8. That's harmless, because
+  `can0` comes up through `allow-hotplug`.
 
 ### F21 `[~]` Cartographer plugin migration
 - **Decision (user, 2026-12-09):** the new plugin `cartographer3d-plugin` with **firmware 6.1.0**
