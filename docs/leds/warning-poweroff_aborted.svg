@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="64" viewBox="0 0 168 64">
+<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+<rect width="168" height="64" rx="10" fill="#141414"/>
+<g><circle cx="38" cy="26" r="22.4" fill="#ffd900" opacity="0.35" filter="url(#glow)"/><circle cx="38" cy="26" r="14" fill="#ffd900"/></g>
+<circle cx="100" cy="26" r="9" fill="#2a2a2a" stroke="#4a4a4a" stroke-width="1.5"/>
+<circle cx="128" cy="26" r="9" fill="#2a2a2a" stroke="#4a4a4a" stroke-width="1.5"/>
+<text x="38" y="56" fill="#9a9a9a" font-family="sans-serif" font-size="10" text-anchor="middle">logo</text>
+<text x="114" y="56" fill="#9a9a9a" font-family="sans-serif" font-size="10" text-anchor="middle">nozzle</text>
+</svg>
