@@ -14,23 +14,117 @@ Line numbers are for `printer.cfg` at `815b72a` and will move as the file change
 
 ## Phase 0 — Before touching anything
 
-### F00 `[ ]` Confirm the rollback point
-- The old SD card is kept. Before flashing, also note the current MCU firmware versions
-  (Mainsail → Machine → System Loads / `version` in klippy.log) for the Octopus, the SB2209 and
-  the Cartographer.
+### F00 `[x]` Confirm the rollback point
+- The old SD card is kept, out of the printer. Files copied from it are in `docs/old files/`.
+  That folder is **never committed** and gets deleted once the migration is done.
+- **Old host (from klippy.log, 2026-12-07/08):**
+  - Klipper `v0.12.0-286-g81de9a86-dirty` on `master`. "Dirty" only because of untracked
+    extras: `autotune_tmc.py`, `motor_constants.py`, `gcode_shell_command.py`, and the
+    Cartographer files `cartographer.py`, `scanner.py`, `idm.py`.
+  - Moonraker `v0.9.2-6-gf735c04`, Mainsail `v2.12.0`.
+  - Python 3.9.2, Debian 11 (bullseye) era. A new image is probably bookworm or newer.
+- **Firmware on the boards:**
 
-### F01 `[ ]` Collect the pins for the new hardware
+  | Klipper name | Board | MCU | Firmware |
+  |---|---|---|---|
+  | `mcu` | Octopus (USB-to-CAN bridge) | STM32F446 | Klipper `v0.12.0-114-ga77d0790`, **older than the host** |
+  | `EBBCan` | SB2209 | RP2040 | Klipper `v0.12.0-286-g81de9a86` |
+  | `scanner` | Cartographer V3 | STM32F042 | `CARTOGRAPHER 5.0.0` |
+
+- **Build configs:**
+  - `klipper/.config` is the **SB2209** build: RP2040, CAN on gpio4/5 at 1 Mbit, 16 KiB
+    bootloader offset, so Katapult is on the SB2209.
+  - **The Octopus build config wasn't kept.** Rebuild it: STM32F446, 12 MHz crystal,
+    USB-to-CAN bridge (USB on PA11/PA12, CAN on PD0/PD1), 1 Mbit, bootloader offset to be
+    confirmed on the board before flashing (32 KiB for BTT's stock bootloader).
+  - There's no Katapult checkout on the old card.
+- **CAN bus:** `/etc/network/interfaces.d/can0` = `bitrate 1000000`, `txqueuelen 1024`. This
+  matches the firmware. On a bookworm-or-newer image, check whether ifupdown is still used or
+  whether it needs a systemd-networkd `.network`/`.link` file instead.
+- **Health baseline:** the old logs have no "Timer too close", MCU shutdowns, lost
+  communication or heater errors.
+
+**Pin notes:**
+- **Probe connector:** both toolhead sensors use only signal and GND, which suits plain
+  switches with the pull-up (`^EBBCan:gpio21`, `^EBBCan:gpio22`).
+  - Before configuring, check against BTT's SB2209 (RP2040) schematic whether gpio21 or gpio22
+    has onboard circuitry on that connector (e.g. a BLTouch servo signal path) that affects
+    input use.
+  - If the sensors turn out to be optical/hall types, they need power too.
+- **Free pins:** gpio21, gpio22, PB6 and PB7 aren't used anywhere in the current config.
+
+### F01 `[~]` Collect the pins for the new hardware
 Nothing below can be configured without these.
 
 | Device | Board | Pin(s) | Notes |
 |---|---|---|---|
-| Blobifier servo | ? | ? | already wired |
-| Blobifier other I/O (if any) | ? | ? | |
-| Toolhead sensor 1 (pre-gear / extruder entry?) | SB2209 | ? | |
-| Toolhead sensor 2 (toolhead / post-gear?) | SB2209 | ? | |
+| Blobifier servo | Octopus | `PB6` | wired. BLTouch header: servo signal, with 5 V and GND from the same header |
+| Blobifier bucket microswitch | Octopus | `PB7` | wired. BLTouch header probe input, GND from the same header; probably needs the pull-up `^PB7` — check against the Blobifier docs |
+| Extruder entry sensor (top, closest to the entry) | SB2209 probe connector | `EBBCan:gpio21` | wired, **sensor not fitted yet**. Happy Hare `extruder` sensor. Leave the pin empty in Happy Hare until fitted |
+| Toolhead sensor (closest to the nozzle) | SB2209 probe connector | `EBBCan:gpio22` | wired, **sensor not fitted yet**. Happy Hare `toolhead` sensor. Leave the pin empty until fitted |
 | Cutter | — | — | Filametrix-style needs no pins, only a cut position (X/Y) |
-| EMU MCU(s) | ? | CAN UUID / serial | |
+| EMU MCUs (5 lanes) | CAN | UUIDs pending | lanes not ready yet. CAN reaches them through a Y splitter in the electronics bay (one leg to the toolhead, one to the EMU, which isn't connected yet). See F04 |
 | Shelly Gen4 | network | IP | see F31 |
+
+### F02 `[~]` GitHub access for autocommit
+- The old card's `~/printer_data/config/.git/config` had a classic GitHub token (`ghp_…`)
+  inside the `origin` URL. A classic token can reach every repo on the account.
+- It was never committed to this repo (history checked).
+- **Revoked by the user (2026-12-09).**
+- **Decision:** use a **fine-grained token** limited to this repo only, with permission
+  Contents: read and write. No SSH keys.
+- **On the new card:**
+  - Keep `origin` without the token (`https://github.com/NicosKaralis/Voron24Config.git`).
+  - Store the token with `git config credential.helper store` in `~/.git-credentials` (mode 600).
+    That file is outside the config folder, so it can't be pushed or copied out with it.
+- **Fine-grained tokens expire.** `autocommit.sh` sends its output to `/dev/null` (crontab), so
+  an expired token fails silently. Note the expiry date and set a reminder.
+
+### F03 `[ ]` Restore onto the new card
+Things from the old card that this repo doesn't hold:
+- [ ] CAN interface config (see F00).
+- [ ] Crontab for `biqu`: `0 */6 * * * /usr/bin/bash /home/biqu/printer_data/config/autocommit.sh >/dev/null 2>&1`.
+  Only after F02. It pushes to `main`, so it should stay off while this branch isn't merged,
+  or the new card would push its fresh config over `main`.
+- [ ] `gcode_shell_command.py` into `~/klipper/klippy/extras/`. Install it via KIAUH rather
+  than copying the old file.
+- [ ] Moonraker database: `printer_data/database/` (`moonraker-sql.db`, `data.mdb`) holds job
+  history, Mainsail settings, Spoolman and update-manager state.
+  - Stop Moonraker, copy it, then start it again.
+  - Do this only if the Moonraker version can read it. Otherwise restore only the history
+    (`moonraker-sql.db`).
+- [ ] `moonraker.asvc` (services Moonraker may manage). The old one lists many services that
+  aren't installed (MoonCord, telegram bot, obico, octoeverywhere, ratos-configurator).
+  Rebuild it with the services that really exist on the new card, plus `happy-hare` if its
+  installer doesn't add it.
+
+### F04 `[ ]` CAN topology: Y splitter = a branch on the bus
+- **Today:** the Octopus (the bridge), then a Y splitter in the bay. One leg goes to the SB2209.
+  The other leg is for the EMU, which isn't connected yet.
+- **A daisy chain isn't possible here (user, 2026-12-09)**, so the Y stays.
+- **Why it matters:** CAN is meant to be one line with a 120 Ω terminator at each of its two
+  ends.
+  - A Y gives the bus a third end.
+  - At 1 Mbit, a branch longer than about 0.3 m can reflect the signal and cause errors.
+- **Until the EMU is connected:**
+  - If the Y's EMU port is empty, it's fine.
+  - If a cable is plugged into it and runs to the EMU with its far end unconnected, that's an
+    open branch. **Unplug it at the Y** until the EMU is ready.
+- **Check after the install (new card, Klipper running):**
+  - `ip -details -statistics link show can0`: the error counters, bus-off and restarts should
+    stay at or near 0.
+  - klippy.log stats: `bytes_retransmit` and `bytes_invalid` for `EBBCan` and `scanner`.
+- **When the EMU is connected (Y topology):**
+  - Terminate the far ends of the **two long legs**: the SB2209 and the last EMU board.
+  - The Octopus sits at the Y, so its leg is short. **Remove its 120 Ω jumper.**
+  - Every other EMU board's terminator stays off.
+  - Keep the Octopus → Y cable as short as possible.
+  - With the power off, measure CAN-H to CAN-L:
+    - **about 60 Ω** = correct (2 terminators)
+    - 120 Ω = only 1 fitted
+    - about 40 Ω = 3 fitted
+  - Repeat the error-counter check above with all 5 lanes connected, and check bus load with
+    the extra MCUs on 1 Mbit.
 
 ---
 
