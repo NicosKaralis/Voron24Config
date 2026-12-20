@@ -188,7 +188,10 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 - **Closes:** F43.
 
 
-### P10 `[ ]` Extruder in spreadCycle: long print without skipping
+### P10 `[~]` Extruder in spreadCycle: long print without skipping
+- **2026-12-20:** after the restart, `DUMP_TMC STEPPER=extruder` shows `GCONF` with
+  `en_spreadcycle=1`. `GSTAT` is 0, and `DRV_STATUS` shows no over-temperature flags.
+  `irun=17` (0.55 A). **Left:** steps 2–4.
 - **Why:** F23 switched the extruder from stealthChop to spreadCycle early, after a 9 h PETG
   print stopped extruding at 8:30 h (very hot motor, nearly empty spool, V-shaped groove in
   the filament at the gears).
