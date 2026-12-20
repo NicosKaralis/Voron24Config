@@ -43,6 +43,8 @@ See findings.md before using or deleting them.
 - **Probe:** Cartographer V3 over CAN. It uses the old `[scanner]` plugin with
   `calibration_method: touch`, and its onboard ADXL345 is used for input shaping.
 - **Extruder:** Clockwork-style, 50:10, Siboor 14sth20 motor.
+- **Hotend:** Phaetus Dragon HF (blue), with V6-style nozzles. A brass 0.4 was fitted on
+  2026-12-19.
 - **Other:**
   - Nevermore on PA8.
   - Exhaust fan on PD13 and Pi fan on PD14, both `fan_generic`.

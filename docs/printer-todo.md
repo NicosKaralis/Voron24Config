@@ -51,6 +51,13 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     very lightly.
   - First-layer test print: the hard-coded `SET_GCODE_OFFSET Z=0.05` in `PRINT_START` gives a
     good first layer. Kept as is; no `Z_OFFSET_APPLY_PROBE` (it would count the 0.05 twice).
+- **2026-12-19, after the nozzle swap** (clogged nozzle replaced with a brass 0.4):
+  - `PRINT_START` failed at `CARTOGRAPHER_TOUCH_HOME`: "Unable to find 3 samples within
+    0.010mm in a window of 5 after 10 touches".
+  - `CARTOGRAPHER_TOUCH_CALIBRATE` again: threshold 1997 → **2858**, speed 2.0 unchanged.
+    Saved with `SAVE_CONFIG` (commit `ef7fccd`). Later prints touch-homed fine.
+  - **After any nozzle change:** clean the tip, check the probe is 2.6–3 mm above it, and be
+    ready to run the touch calibration again.
 - **Why:** `PRINT_START` now uses `CARTOGRAPHER_TOUCH_HOME` for the real Z0.
 - **Before:** the nozzle must be clean, and the probe must sit **2.6 to 3 mm above the nozzle**.
   Cartographer warns that a misconfigured touch can damage the printer.
