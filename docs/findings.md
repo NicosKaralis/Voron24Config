@@ -326,10 +326,16 @@ rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`
 
 ## Phase 3 — Happy Hare + EMU + Blobifier + cutter + sensors
 
-### F23 `[ ]` Extruder settings for the MMU
+### F23 `[~]` Extruder settings for the MMU
 - **Where:** `[tmc2209 extruder]` L379 and `[extruder]`
 - `stealthchop_threshold: 999999` puts the extruder in stealthChop. Set it to `0`
   (spreadCycle) for torque during loads, gear sync and tip handling.
+  - **Done early, 2026-12-20:** set to `0`. Brought forward because a 9 h PETG print stopped
+    extruding at 8:30 h. A new nozzle didn't fix it (it had failed the same way before the
+    swap). The extruder motor was very hot, the spool was nearly empty (more drag), and the
+    filament had a small V-shaped groove at the gears: the motor skipped and the gears
+    slipped. The gears themselves are fine. Test on the printer: [P10](printer-todo.md).
+  - `run_current` stays at 0.55. Don't raise it: the motor is already very hot.
 - Add `max_extrude_only_distance` (about 200) and `max_extrude_cross_section` (about 5). The
   default of 50 mm makes Happy Hare's long extruder-only moves fail.
 - `microsteps: 16` is acceptable. Recheck `rotation_distance` after the gear changes, if any.

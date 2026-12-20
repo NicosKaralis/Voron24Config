@@ -180,3 +180,18 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
      with the animations running (F04).
 - **Closes:** F43.
 
+
+### P10 `[ ]` Extruder in spreadCycle: long print without skipping
+- **Why:** F23 switched the extruder from stealthChop to spreadCycle early, after a 9 h PETG
+  print stopped extruding at 8:30 h (very hot motor, nearly empty spool, V-shaped groove in
+  the filament at the gears).
+- **How:**
+  1. Restart Klipper. `DUMP_TMC STEPPER=extruder`: `en_spreadcycle` must be 1 in `GCONF`.
+  2. Print something long in PETG, doors open, from a spool with plenty left.
+  3. Partway through, and at the end, touch the extruder motor. Note whether it's still too hot
+     to keep a finger on.
+  4. Listen for clicking from the extruder, and check the filament at the gears afterwards for
+     grooves.
+- **If it still skips:** look at the heatbreak (heat creep), how far the hotend fan pulls, and
+  motor cooling. Don't raise `run_current` before measuring how hot the motor gets.
+- **Closes:** part of F23.
