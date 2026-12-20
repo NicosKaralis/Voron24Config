@@ -191,7 +191,9 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 ### P10 `[~]` Extruder in spreadCycle: long print without skipping
 - **2026-12-20:** after the restart, `DUMP_TMC STEPPER=extruder` shows `GCONF` with
   `en_spreadcycle=1`. `GSTAT` is 0, and `DRV_STATUS` shows no over-temperature flags.
-  `irun=17` (0.55 A). **Left:** steps 2–4.
+  `irun=17` (0.55 A).
+- **2026-12-20, extrusion test by hand** (new full spool, 250 °C, 50 mm each): 12, 15 and
+  18 mm³/s (`F300`, `F375`, `F450`), no clicking on any. **Left:** steps 2–4, the long print.
 - **Why:** F23 switched the extruder from stealthChop to spreadCycle early, after a 9 h PETG
   print stopped extruding at 8:30 h (very hot motor, nearly empty spool, V-shaped groove in
   the filament at the gears).
@@ -205,3 +207,20 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 - **If it still skips:** look at the heatbreak (heat creep), how far the hotend fan pulls, and
   motor cooling. Don't raise `run_current` before measuring how hot the motor gets.
 - **Closes:** part of F23.
+
+### P11 `[ ]` `PRINT_START` wipes the nozzle before touch
+- **Why:** after the 2026-12-19 nozzle swap, touch failed with "Unable to find 3 samples within
+  0.010mm" (see P3). PETG residue on the tip is a likely cause. `PRINT_START` only wiped after
+  touch, so it now also wipes before it.
+- **What it does now**, after QGL and `G28 Z`:
+  1. Heats to 200 °C (or the print temperature, if lower) and wipes on the brush.
+  2. Sets 150 °C with the part fan at full speed, waits until the nozzle is ≤ 152 °C, then
+     turns the fan off and settles at 150.
+  3. Wipes again, then `CARTOGRAPHER_TOUCH_HOME`.
+- **How:** start a normal PETG print right after another one, so there's residue on the tip.
+  - Watch for: "Cleaning nozzle" on the display, two wipe runs at the brush, and the cool-down
+    to 150 before touch.
+  - Touch must pass first time, with no "Unable to find 3 samples" error.
+  - Note how much time it adds to the print start (expected about 1–2 min).
+- **If touch still fails:** check the tip by eye after the second wipe. If it's still dirty,
+  raise the wipe temperature (`clean_temp` in `PRINT_START`).
