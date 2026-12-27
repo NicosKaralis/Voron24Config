@@ -86,8 +86,15 @@ back in Katapult, so the query shows which one it is. Klipper `v0.14.0-0-gc9559f
   `console.py`). Roughly the order they'd been through double-click + single RESET; lane 1 (done
   last) never dropped. A Pi reboot doesn't help, because the boards stay powered. **A full
   printer power cycle brought all 5 back**, and `console.py` then connected to each one.
-  Still to check: that all 5 keep answering after 15–30 min untouched. CAN error counters
-  stayed at 0 throughout.
+  CAN error counters stayed at 0 throughout.
+  - **Stable after the power cycle (2026-12-27):** all 5 connected, and again after 15+ min
+    untouched. Counters still 0, and RX `dropped` 0 (it had reached 1450 before the power cycle,
+    during the dropouts). The dropouts look tied to the double-click routine; if a lane ever goes
+    silent again, a full power cycle is the fix.
+- **Group queries can miss healthy lanes.** `canbus_query.py`, `flashtool.py -q` and Happy Hare's
+  menu (which builds its UUID list the same way) all ask every unconfigured board at once. On
+  2026-12-27 the menu's list was missing lane 5, which `console.py` then connected to straight
+  away. A lane missing from a group query isn't proof it's down; check it directly.
 - **To check one lane:** `~/klippy-env/bin/python -u ~/klipper/klippy/console.py -c can0 <uuid>`
   (works with Klipper running, as long as the lane isn't in its config). `-u` matters if the
   output is piped.
@@ -403,9 +410,22 @@ rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`
   - `run_current` stays at 0.55. Don't raise it: the motor is already very hot.
 - Add `max_extrude_only_distance` (about 200) and `max_extrude_cross_section` (about 5). The
   default of 50 mm makes Happy Hare's long extruder-only moves fail.
+  - **Happy Hare v4 sets these itself** (2026-12-27 dry run): `mmu/base/mmu_macro_vars.cfg` has an
+    `[extruder]` override with `max_extrude_only_distance: 200` and
+    `max_extrude_cross_section: 50`. Don't set them in `printer.cfg` too.
 - `microsteps: 16` is acceptable. Recheck `rotation_distance` after the gear changes, if any.
 
-### F24 `[ ]` Remove macros that Happy Hare replaces or wraps
+### F24 `[~]` Remove macros that Happy Hare replaces or wraps
+- **Done on `feat/happy-hare` (2026-12-27):** removed the local `PAUSE`, `RESUME`, `CANCEL_PRINT`
+  and `_TOOLHEAD_PARK_PAUSE_CANCEL` from `printer.cfg`. Happy Hare's
+  `mmu/optional/client_macros.cfg` provides all three. Their LED calls moved to `_LED_PAUSE`,
+  `_LED_RESUME` and `_LED_CANCEL` in `leds.cfg`, called through Happy Hare's hooks
+  (`user_pause_extension`, `user_resume_extension`, `user_cancel_extension` in `_MMU_CLIENT_VARS`,
+  set in its menu under Macro variables > Client macros).
+  - The old `PAUSE` parked at X/Y max − 5 with a 2 mm lift and a 1 mm retract. Happy Hare's park
+    comes from `_MMU_SEQUENCE_VARS`: check it after the install.
+  - **Still open:** `Load_FILAMENT`/`Unload_FILAMENT` (kept until the MMU loads reliably) and the
+    Spoolman macros (Happy Hare's `push` mode sets the active spool itself).
 - Local `PAUSE`, `RESUME`, `CANCEL_PRINT` and `_TOOLHEAD_PARK_PAUSE_CANCEL` (L585–748) are old
   copies that override `mainsail.cfg`. Delete them and customise through `_CLIENT_VARIABLE`.
 - Remove `Load_FILAMENT` / `Unload_FILAMENT` (L750–796). `MMU_LOAD`, `MMU_UNLOAD` and
@@ -424,11 +444,43 @@ rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`
 - Map out where the Blobifier, its brush, the cutter's cut position and the existing brush sit.
   Check none of them collide.
 - The Blobifier brush may replace `NOZZLE_CLEAN`.
+- **Happy Hare's Blobifier values (defaults in the first install, 2026-12-27), to measure:**
+  everything is measured from the back, at `Y = 350 − offset`.
+  - Tray: `purge_x` 10, `y_offset` 0, `tray_top` 0.7 (Z).
+  - Brush: `brush_start` 67 + `brush_width` 35, so X67–102, `brush_y_offset` 0, `brush_top` 6.
+  - `toolhead_x`/`toolhead_y` 70/50: the toolhead's size next to the nozzle. If the print lies
+    inside that area, the macro won't drop down to the tray or brush.
+  - **Physical layout (user, 2026-12-27):** the Blobifier is at the back left. The brush
+    `NOZZLE_CLEAN` uses isn't the Blobifier's, and the parts don't collide. The defaults overlap
+    on paper (Blobifier brush X67–102 vs `NOZZLE_CLEAN` X80–140, both at Y350) only because
+    they're defaults. Measure both brushes on the printer and correct the numbers.
+  - Servo angles (out 0 / in 180) and the shaker position (Z 2): check in the servo test.
 
 ### F27 `[ ]` Toolhead sensors, cutter, Blobifier config
 - These go in Happy Hare's `mmu_hardware.cfg` and `mmu_parameters.cfg`, plus the Blobifier
   macros. Needs the pins from F01.
 - Also check how much load is left on the SB2209 (see F13).
+- **Cutter (when fitted):** the first install (2026-12-27) has no toolhead cutter and uses tip
+  forming (`_MMU_FORM_TIP`). Then:
+  1. Run `./install.sh -i` on the real install. Turn on **Have toolhead cutter**, and set the
+     method to **cut tip** (`_MMU_CUT_TIP`).
+  2. Fill in the cut position (the X/Y where the lever meets its pin) and the blade and retract
+     lengths, all measured on the printer (F26).
+  3. Until then, tip forming may need tuning with `MMU_TEST_FORM_TIP`, especially for PETG.
+     OrcaSlicer's multi-material ramming and cooling moves stay off, because Happy Hare forms the
+     tip (F25).
+- **Blobifier: enabled in the first install (2026-12-27).** It's installed and wired, but not tested
+  yet. Servo `PB6`, bucket switch `^PB7` (Octopus BLTouch header, F01). Purge method Blobifier,
+  with Happy Hare controlling the in-print purge. Configuring it moves nothing: "servo initial angle
+  at startup" is off, so not even the servo moves at startup. The toolhead goes to the Blobifier
+  only on a tool change.
+  **Before the first tool change:**
+  1. Jog the nozzle to the purge point and the brush, and note X/Y/Z. Check the path clears
+     `NOZZLE_CLEAN`'s brush (X80–140, Y350) and, later, the cutter's pin (F26). Put the values in
+     Happy Hare's Blobifier variables.
+  2. Test the servo (tray up and down) and the bucket switch (`open`/`triggered`) without moving
+     the toolhead.
+  3. First purge by hand, slowly, Z raised, with a hand on the emergency stop.
 
 ---
 

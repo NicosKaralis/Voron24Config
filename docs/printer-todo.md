@@ -305,3 +305,35 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   3. Keep the Octopus → Y cable short (under about 30 cm).
   4. Power on and repeat the error-counter check.
 - **Closes:** F04.
+
+### P14 `[ ]` EMU boxes: sensor and gear direction for each box as it goes in
+- **Why:** each lane's BME280 is in its box (LED cover). A configured sensor with no box connected
+  shuts Klipper down: `MCU 'unit0_gateN' I2C request to addr 118 reports error START_NACK`.
+  On 2026-12-27 only lane 1's box is connected.
+- **How:** `cd ~/Happy-Hare && ./install.sh -i -s`, then MMU Features / Additions > Environment
+  sensor h/w config: turn on **Gate N sensor** (lane N+1). Save with Merge (1), commit, then
+  `FIRMWARE_RESTART`. A gate that's off gets no `[temperature_sensor]` section and a blank entry
+  in `environment_sensors`.
+  - **Turning a gate back on resets its sensor to the menu defaults** (`AHT2X`, address 56): the
+    menu deletes a gate's settings when it's switched off. Set **Sensor type → BME280** again;
+    the address then becomes 118, on `i2c3_PB3_PB4`.
+  - If a lane reports `START_NACK` on 118, set that gate's I2C address to 119 (0x77).
+- **Gear direction, for each box** (its motor is in the box): `MMU_SELECT GATE=<gate>`, then
+  `MMU_TEST_MOVE MOVE=50`. **+50 must load** (filament into the lane, towards the printer). If it
+  unloads, add `!` to that gate's dir pin in the menu (Pins / TMC > Gear stepper pins), Merge,
+  commit, `FIRMWARE_RESTART`, test again. The direction depends on the motor wiring, so test
+  every gate.
+  - 2026-12-27: every motor runs the other way, so **all gates** get `!unit0_gateN:PD1` (the same
+    motor model and wiring in every box). Still to confirm per box as it goes in.
+- **Entry and exit sensors are swapped** against Happy Hare's EMU defaults (found 2026-12-27):
+  **entry is `^PB5`, exit is `^PB7`** on every gate. Set in the menu (Pins / TMC > filament sensor
+  pins) for all 5 gates.
+- **LEDs (2026-12-27, lane 1):** colour order `GRBW` and the chain order (button board LEDs 1–4,
+  box LED 5) confirmed with `SET_LED` (with `MMU_LED ENABLE=0`).
+- **Box 1 (lane 1) problems, 2026-12-27:**
+  - The gear rubs the sides of the box: open it and check.
+  - Its BME280 gives `START_NACK` on 118 again (it answered earlier). A loose or faulty connector
+    is suspected. Gate 0's sensor is off until it's fixed, and gate 1's is on instead.
+- [~] Lane 1 (gate 0: Klipper ready, LEDs OK; gear rubbing and BME280 to fix) ·
+  [x] Lane 2 (gate 1, 2026-12-27: +50 loads, entry/exit sensors OK, BME280 on) · [ ] Lane 3 ·
+  [ ] Lane 4 · [ ] Lane 5

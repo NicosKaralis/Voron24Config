@@ -12,7 +12,8 @@ lives at `~/printer_data/config` on a BTT Pi (user `biqu`). This checkout is a w
   effect at the next Klipper restart. Only merge to `main` once a change is ready to run.
 - The Pi pushes to `main` on its own, so fetch and merge `origin/main` into the feature branch
   before merging it back.
-- Work goes on feature branches. The current one is `feat/firmware-upgrade`.
+- Work goes on feature branches. The current one is `feat/happy-hare` (merged to `main` on
+  2026-12-27; later EMU work continues there).
 - Don't commit unless asked.
 
 ## Layout
@@ -25,7 +26,7 @@ lives at `~/printer_data/config` on a BTT Pi (user `biqu`). This checkout is a w
 | `config_backup.cfg` | `BACKUP_CFG` → runs `autocommit.sh` (included) |
 | `autocommit.sh` | Commits the Pi's changes, merges `main`, pushes. Run by cron (6 h), `BACKUP_CFG` and at shutdown. Logs to `~/printer_data/logs/autocommit.log` |
 | `scripts/` | Files installed on the Pi outside the config folder, e.g. `autocommit-on-shutdown.service` (systemd). Each one's header says how to install it |
-| `mainsail.cfg`, `timelapse.cfg`, `print_area_bed_mesh.cfg` | **Symlinks to paths on the Pi.** They don't resolve on the Mac, so don't edit them here |
+| `mainsail.cfg`, `timelapse.cfg`, `print_area_bed_mesh.cfg`, `mmu/macros/*.cfg`, `mmu/optional/*.cfg` | **Symlinks to paths on the Pi** (the `mmu/` ones into `~/Happy-Hare/config`). They don't resolve on the Mac, so don't edit them here |
 | `moonraker.conf` | Moonraker: Spoolman, WLED, update_manager |
 | `KlipperScreen.conf`, `crowsnest.conf`, `sonar.conf` | Pi services |
 | `docs/findings.md` | **Ordered list of open issues and the upgrade plan — work through it in order** |
@@ -79,9 +80,9 @@ archives are git-ignored. The old stale files were removed (F42) and are in the 
     section out of the block and define it in the main config.
 - A section that already exists in `SAVE_CONFIG` (e.g. `[input_shaper]`) must not also be set
   to conflicting values in the main config.
-- Macros in `mainsail.cfg` (PAUSE, RESUME, CANCEL_PRINT, `_CLIENT_VARIABLE`) can't be seen from here.
-  - Customise them through `_CLIENT_VARIABLE` rather than redefining them.
-  - Happy Hare wraps PAUSE, RESUME and CANCEL_PRINT.
+- `PAUSE`, `RESUME` and `CANCEL_PRINT` come from Happy Hare's `mmu/optional/client_macros.cfg`.
+  - Don't redefine them. Customise them through `_MMU_CLIENT_VARS` (e.g. the `user_*_extension`
+    hooks that call `_LED_PAUSE`/`_LED_RESUME`/`_LED_CANCEL`), set in Happy Hare's menu.
 - Don't guess pins. Confirm every new one (Blobifier servo, sensors, cutter, EMU) with the user
   against the board pinout.
 - Keep comments accurate. Many existing comments are copied from vendor configs and are wrong
