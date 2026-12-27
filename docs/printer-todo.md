@@ -305,3 +305,19 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   3. Keep the Octopus → Y cable short (under about 30 cm).
   4. Power on and repeat the error-counter check.
 - **Closes:** F04.
+
+### P14 `[ ]` EMU environment sensors: one per box as the boxes go in
+- **Why:** each lane's BME280 is in its box (LED cover). A configured sensor with no box connected
+  shuts Klipper down: `MCU 'unit0_gateN' I2C request to addr 118 reports error START_NACK`.
+  On 2026-12-27 only lane 1's box is connected.
+- **Setup:** Happy Hare uses "externally configured per-gate environment sensors". The sections are
+  in `printer.cfg`, and `environment_sensors` in `mmu/base/mmu_hardware_unit0.cfg` lists one name
+  per gate, with blanks for lanes without a sensor: `unit0_Env0, , , , `.
+- **For each box connected (lane N = gate N−1):**
+  1. Copy the `unit0_Env0` section in `printer.cfg` as `unit0_Env<gate>`, with
+     `i2c_mcu: unit0_gate<gate>`.
+  2. Put `unit0_Env<gate>` in its position in `environment_sensors`.
+  3. `FIRMWARE_RESTART`. If that lane reports `START_NACK` on 118, set its `i2c_address` to 119.
+- [~] Lane 1 (gate 0, configured 2026-12-27, check at the restart) · [ ] Lane 2 · [ ] Lane 3 · [ ] Lane 4 · [ ] Lane 5
+- **When all five are in:** optionally switch back to Happy Hare-generated sensors
+  (`./install.sh -i`, turn off "externally configured") and delete the sections from `printer.cfg`.
