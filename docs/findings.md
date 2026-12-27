@@ -124,15 +124,31 @@ Nothing below can be configured without these.
 Things from the old card that this repo doesn't hold:
 - [x] CAN interface config: the image already ships the same one (1 Mbit, qlen 1024).
 - [ ] Crontab for `biqu`: `0 */6 * * * /usr/bin/bash /home/biqu/printer_data/config/autocommit.sh >/dev/null 2>&1`.
-  **Decision 2026-12-09: stays off until `feat/firmware-upgrade` is merged to `main`.** F02 is done. It pushes to `main`, so it should stay off while this branch isn't merged,
-  or the new card would push its fresh config over `main`.
-  - **Option to decide then:** replace `autocommit.sh` with **Klipper-Backup**, which is in
-    KIAUH's extensions.
-    - It's the maintained version of the same idea: token-based setup, an exclude list (zips,
-      database), and backup on file changes or on a timer.
-    - `autocommit.sh` is an old copied script whose crontab output goes to `/dev/null`.
-    - Klipper-Backup doesn't copy the Moonraker database out of the box. `autocommit.sh` does
-      (`moonraker-sql.db`), so check how to keep that if you switch.
+  **Decision 2026-12-09: stays off until `feat/firmware-upgrade` is merged to `main`.** Merged
+  on 2026-12-27. It pushes to `main`, which is why it had to wait.
+  - **Klipper-Backup instead: not taken (2026-12-27).** This repo is two-way (`main` is also how
+    changes reach the printer), so the script was fixed instead.
+  - **`autocommit.sh` rewritten (2026-12-27):**
+    - It commits local changes first, then merges `origin/main`. On a conflict it aborts the
+      merge and pushes nothing, so `printer.cfg` can't get conflict markers. The old script ran
+      `git add .` after the pull, which would have committed them.
+    - It refuses to run if the folder isn't on `main`, or a merge is in progress.
+    - It commits only when something changed. The database snapshot is compared with the
+      committed copy, so an idle printer makes no commits.
+    - It takes a consistent snapshot of the database (SQLite backup) instead of `cp`, and leaves
+      the copy in place. The old script deleted it after every run, so the Pi's clone always
+      showed `moonraker-sql.db` as deleted.
+    - It logs to `~/printer_data/logs/autocommit.log` (last 5000 lines), visible in Mainsail.
+      Cron's `/dev/null` no longer hides failures, such as an expired token.
+  - **What gets committed (reviewed 2026-12-27):** everything not in `.gitignore`.
+    - `.gitignore`: `saved_variables.cfg`, `SAVE_CONFIG` backups, `.moonraker.conf.bkp`, `*.zip`.
+    - `moonraker-sql.db`: **kept as is** (user). It's in every autocommit: 138 of them by
+      2026-12-27, about 720 KB each.
+    - Happy Hare's `mmu/` folder, **including `mmu_vars.cfg`** (runtime state): committed for now.
+    - Shaper / Shake&Tune results (`adxl_results/`, PNGs): committed for now. The old ignores for
+      `adxl_results/` CSVs and `tar.gz` were removed.
+    - **Review later:** how much noise `moonraker-sql.db`, `mmu_vars.cfg` and the shaper results
+      make in the history (commit count, repo size), and ignore or thin out what isn't worth it.
 - [x] `gcode_shell_command.py` into `~/klipper/klippy/extras/`: installed via KIAUH on
   2026-12-09, together with TMC autotune (its own installer). Install it via KIAUH rather
   than copying the old file.
@@ -518,9 +534,13 @@ The F31 build itself is not approved yet.
     always showed it as modified and `git pull` refused until it was restored (seen 2026-12-09).
 - `.gitignore` now covers `printer-YYYYMMDD_HHMMSS.cfg` (Klipper's `SAVE_CONFIG` backups),
   `.moonraker.conf.bkp` and `*.zip`, so `autocommit.sh`'s `git add .` can't add them back.
+- **Moonraker API key (decision, user, 2026-12-27): not rotated.** `moonraker-sql.db` holds it
+  (`authorized_users`, `_API_KEY_USER_`), so it's in this public repo's history. The printer
+  isn't reachable from untrusted networks or the internet, and `trusted_clients` already lets
+  the LAN in without a key. Revisit if remote access is ever added.
 - **Still open:**
-  - `moonraker-sql.db` (about 720 KB) is re-committed on every autocommit run. Decide together
-    with the autocommit / Klipper-Backup choice in F03.
+  - `moonraker-sql.db` (about 720 KB): **kept in git as is (user, 2026-12-27).** The rewritten
+    `autocommit.sh` only commits it when its contents change. Noise review: F03, crontab item.
   - **Installers edit `moonraker.conf` on the Pi:** e.g. `led_effect` appended its update entry.
     Add update entries in the repo, and on the Pi `git restore` the installer's edit before
     pulling.

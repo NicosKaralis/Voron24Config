@@ -1,6 +1,4 @@
 saved_variables.cfg
-adxl_results/belts/*.csv
-adxl_results/vibrations/*.tar.gz
 # Klipper's SAVE_CONFIG backups (printer-YYYYMMDD_HHMMSS.cfg). printer.cfg's history is in git.
 printer-[0-9]*_[0-9]*.cfg
 # Moonraker rewrites this copy of moonraker.conf on every start.
