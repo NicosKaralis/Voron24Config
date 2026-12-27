@@ -194,6 +194,38 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   `irun=17` (0.55 A).
 - **2026-12-20, extrusion test by hand** (new full spool, 250 °C, 50 mm each): 12, 15 and
   18 mm³/s (`F300`, `F375`, `F450`), no clicking on any. **Left:** steps 2–4, the long print.
+- **2026-12-20, 3 h PETG print** (`back-plate_PETG_2h56m`, doors open, full spool):
+  - 1 h: motor warm, touchable, no clicking.
+  - 3 h is shorter than the 8:30 h failure and doesn't recreate the end-of-spool drag. Still to
+    do: a print of 6 h or more.
+- **2026-12-21/22:** `front-plate` (4 h 43 min) and `shelf` again (9 h 53 min, the print that
+  failed at 8:30 h) both finished.
+- **2026-12-22, new failure:** `psu-holder_PETG_7h12m` stopped extruding after 2–3 layers
+  (cancelled at 2 h 13 min). Small dent in the filament at the gears, then grinding. No Klipper
+  error. **Not a heat failure** (klippy.log, average while printing):
+
+  | Print | Chamber | SB2209 board |
+  |---|---|---|
+  | 12-20, shelf failed at 8:30 h | 42.5 °C (max 46.9) | 71.9 °C (max 81.5) |
+  | 12-21, shelf + front plate OK | 37.4 °C | 63.0 °C |
+  | 12-22, psu-holder failed | 37.1 °C | 62.4 °C |
+
+  - Cause still open. Also seen: plastic building up inside the silicone sock.
+  - **2026-12-23:** cleaned the nozzle and block with the brass brush. Hand test at 250 °C
+    (`G1 E50 F300`, 12 mm³/s): flowed normally, straight down, so the hotend wasn't blocked
+    afterwards. Filament not unloaded, so the tip wasn't inspected. A small print worked; the
+    psu-holder is being reprinted.
+- **2026-12-23, psu-holder reprint failed at 6 h 35 min** (of 7 h 12 min):
+  - The big solid first layers were fine. It failed later, on thin rib-like layers: lots of
+    short moves and retractions.
+  - No clicking and no odd noises, so the motor didn't skip. The gears made a very small nick
+    and stopped pulling.
+  - The user pushed the filament by hand from the spool side, and it fed again without an
+    unload/load. So the hotend was clear, and the resistance was **upstream** (spool to
+    extruder), with the gears' grip not enough to overcome it.
+  - No heat build-up in klippy.log (chamber about 37 °C, board about 61 °C, hotend 250 ± 2 °C).
+  - Next: drag test of the filament path, check the gear tension, then fewer retractions in Orca
+    (`retraction_minimum_travel` is 1 mm, `reduce_crossing_wall` off).
 - **Why:** F23 switched the extruder from stealthChop to spreadCycle early, after a 9 h PETG
   print stopped extruding at 8:30 h (very hot motor, nearly empty spool, V-shaped groove in
   the filament at the gears).
@@ -224,3 +256,11 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   - Note how much time it adds to the print start (expected about 1–2 min).
 - **If touch still fails:** check the tip by eye after the second wipe. If it's still dirty,
   raise the wipe temperature (`clean_temp` in `PRINT_START`).
+- **2026-12-20, first run:** `NOZZLE_CLEAN` ran 3 times, as expected (2 before touch, 1 after
+  the mesh). Touch passed first time ("adjusted z by 0.174 mm").
+- **To do later, `NOZZLE_CLEAN`:**
+  - The wipe moves too far along X (X80–X140). Shorten it to the brush's real width, measured
+    on the printer.
+  - **2026-12-23, from watching it:** it should travel to the brush without lowering first. As
+    it is, it smears the residue on the nozzle. Watch the moves on the printer before changing
+    it.
