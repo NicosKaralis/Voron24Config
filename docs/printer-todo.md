@@ -337,8 +337,12 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     `mmu_hardware_unit0.cfg` (removed afterwards, never committed) added `unit0_Env2..4` at 118
     on `i2c3_PB3_PB4`. All three answered with sensible temperature, pressure and humidity, as
     did lane 2's `unit0_Env1`. Turn them on in the menu when each box goes in.
-  - LEDs: buttons and box LED work on lanes 2, 3 and 5. **Lane 4's box LED (LED 5) stays dark**:
-    check whether the LED or its wiring is faulty.
+  - LEDs (`EMU_LED_TEST`, in `leds.cfg`): buttons and box LED work on lanes 2, 3 and 5. **Lane 4's
+    box LED (LED 5) stays dark in every colour**, while its LEDs 1–4 work: the box LED or its 3
+    wires (5 V, GND, data from the button board) are faulty. Check with a multimeter.
+  - **The box LEDs are RGB only** (no white channel). Colours and order are correct. The chain is
+    set `GRBW` and LED 5 is the last one, so the extra white byte is ignored: no change needed.
+    Happy Hare's white effects also set R, G and B, so the box still shows white.
   - Fans: `MMU_FAN GATE=1 FAN_FORCED=1` (100%) is nearly silent. Partial speeds
     (`SET_FAN_SPEED`, with `MMU_FAN ENABLE=0`) click/buzz from the 100 Hz PWM, but Happy Hare's
     automatic mode only switches 0/100% (on at MCU ≥ 49 °C, off at ≤ 47 °C), so that never
