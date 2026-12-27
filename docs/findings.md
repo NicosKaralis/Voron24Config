@@ -415,7 +415,17 @@ rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`
     `max_extrude_cross_section: 50`. Don't set them in `printer.cfg` too.
 - `microsteps: 16` is acceptable. Recheck `rotation_distance` after the gear changes, if any.
 
-### F24 `[ ]` Remove macros that Happy Hare replaces or wraps
+### F24 `[~]` Remove macros that Happy Hare replaces or wraps
+- **Done on `feat/happy-hare` (2026-12-27):** removed the local `PAUSE`, `RESUME`, `CANCEL_PRINT`
+  and `_TOOLHEAD_PARK_PAUSE_CANCEL` from `printer.cfg`. Happy Hare's
+  `mmu/optional/client_macros.cfg` provides all three. Their LED calls moved to `_LED_PAUSE`,
+  `_LED_RESUME` and `_LED_CANCEL` in `leds.cfg`, called through Happy Hare's hooks
+  (`user_pause_extension`, `user_resume_extension`, `user_cancel_extension` in `_MMU_CLIENT_VARS`,
+  set in its menu under Macro variables > Client macros).
+  - The old `PAUSE` parked at X/Y max − 5 with a 2 mm lift and a 1 mm retract. Happy Hare's park
+    comes from `_MMU_SEQUENCE_VARS`: check it after the install.
+  - **Still open:** `Load_FILAMENT`/`Unload_FILAMENT` (kept until the MMU loads reliably) and the
+    Spoolman macros (Happy Hare's `push` mode sets the active spool itself).
 - Local `PAUSE`, `RESUME`, `CANCEL_PRINT` and `_TOOLHEAD_PARK_PAUSE_CANCEL` (L585–748) are old
   copies that override `mainsail.cfg`. Delete them and customise through `_CLIENT_VARIABLE`.
 - Remove `Load_FILAMENT` / `Unload_FILAMENT` (L750–796). `MMU_LOAD`, `MMU_UNLOAD` and

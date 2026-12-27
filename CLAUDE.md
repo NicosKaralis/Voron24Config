@@ -79,9 +79,10 @@ archives are git-ignored. The old stale files were removed (F42) and are in the 
     section out of the block and define it in the main config.
 - A section that already exists in `SAVE_CONFIG` (e.g. `[input_shaper]`) must not also be set
   to conflicting values in the main config.
-- Macros in `mainsail.cfg` (PAUSE, RESUME, CANCEL_PRINT, `_CLIENT_VARIABLE`) can't be seen from here.
-  - Customise them through `_CLIENT_VARIABLE` rather than redefining them.
-  - Happy Hare wraps PAUSE, RESUME and CANCEL_PRINT.
+- `PAUSE`, `RESUME` and `CANCEL_PRINT` come from Happy Hare's `mmu/optional/client_macros.cfg`
+  (on `feat/happy-hare`; `main` still uses `mainsail.cfg`'s, which can't be seen from here).
+  - Don't redefine them. Customise them through `_MMU_CLIENT_VARS` (e.g. the `user_*_extension`
+    hooks that call `_LED_PAUSE`/`_LED_RESUME`/`_LED_CANCEL`), set in Happy Hare's menu.
 - Don't guess pins. Confirm every new one (Blobifier servo, sensors, cutter, EMU) with the user
   against the board pinout.
 - Keep comments accurate. Many existing comments are copied from vendor configs and are wrong
