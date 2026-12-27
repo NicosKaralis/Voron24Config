@@ -80,8 +80,12 @@ freeze on their last colour. On the next start they show `startup` again.
 | prime line, print | `printing` |
 | `PRINT_END` | `finished`, with the hot overlay on the nozzle until it's below 50 °C |
 | 30 min idle | `off` |
-| `PAUSE` / `RESUME` | `paused` warning on / off |
-| `CANCEL_PRINT` | clears the warning, back to `ready` (hot overlay while it cools) |
+| `PAUSE` / `RESUME` | `paused` warning on / off (`_LED_PAUSE` / `_LED_RESUME`) |
+| `CANCEL_PRINT` | clears the warning, back to `ready` (hot overlay while it cools) (`_LED_CANCEL`) |
+
+`PAUSE`, `RESUME` and `CANCEL_PRINT` are Happy Hare's (`mmu/optional/client_macros.cfg`). They call
+the `_LED_*` helpers in `leds.cfg` through their hooks (`user_pause_extension`,
+`user_resume_extension`, `user_cancel_extension` in `_MMU_CLIENT_VARS`, set in Happy Hare's menu).
 
 Manual commands (`G28`, QGL, wipe) from Mainsail don't change the LEDs. Only the print macros
 do.

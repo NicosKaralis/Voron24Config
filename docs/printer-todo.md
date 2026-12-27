@@ -265,7 +265,10 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     it is, it smears the residue on the nozzle. Watch the moves on the printer before changing
     it.
 
-### P12 `[ ]` Autocommit at shutdown
+### P12 `[~]` Autocommit at shutdown
+- **2026-12-27:** unit installed and enabled on the Pi (`f5e9ed7`). Dry run (`systemctl stop`)
+  logged `--- autocommit start (shutdown)` and `--- autocommit done`, then re-armed with
+  `start`. **Left:** steps 3–4, a real shutdown from HA, timed.
 - **Why:** F03 added `scripts/autocommit-on-shutdown.service`, so the Pi commits and pushes the
   config before every shutdown. It must finish (or give up) well before the Shelly cuts power,
   90 s after HA arms it (F31).
@@ -282,3 +285,23 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 - **If it takes too long or fails:** the cap stops it at 40 s and the halt goes on. Check the log
   (network already down? lock held by a cron run?).
 - **Closes:** F03's shutdown hook; re-measures F31's halt time.
+
+### P13 `[ ]` Remove the Octopus's CAN terminator (with the Blobifier install)
+- **Why:** F04. The whole bus measures 40 Ω (3 terminators) because the Octopus's 120 Ω jumper is
+  fitted, and with the EMU leg the Octopus sits in the middle at the Y. Reaching it means moving
+  the printer and turning it over, so it's done when the printer is opened for the Blobifier.
+- **Until then (decision, user, 2026-12-27):** run at 40 Ω. Flashing the lanes and matching their
+  UUIDs is fine on an idle bus. Before and after long prints, check
+  `ip -details -statistics link show can0` (bus errors, error-passive, bus-off, restarts near 0)
+  and `bytes_retransmit` for `EBBCan` in klippy.log. If they rise, look at this before the next
+  long print.
+- **Baseline 2026-12-27, 40 Ω, Klipper stopped, lanes in Katapult:** `ERROR-ACTIVE`, all error
+  counters 0, RX 6989 / TX 2038 packets with no errors or drops. An idle bus, not a print.
+- **How:**
+  1. Printer off. Remove the jumper next to the Octopus's CAN connector (usually labelled `120R`;
+     check BTT's Octopus manual first).
+  2. Measure CAN-H to CAN-L with the power off: whole bus about **60 Ω**, printer side alone
+     (EMU unplugged at the Y) **120 Ω**.
+  3. Keep the Octopus → Y cable short (under about 30 cm).
+  4. Power on and repeat the error-counter check.
+- **Closes:** F04.

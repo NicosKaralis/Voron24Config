@@ -63,8 +63,41 @@ Nothing below can be configured without these.
 | Extruder entry sensor (top, closest to the entry) | SB2209 probe connector | `EBBCan:gpio21` | wired, **sensor not fitted yet**. Happy Hare `extruder` sensor. Leave the pin empty in Happy Hare until fitted |
 | Toolhead sensor (closest to the nozzle) | SB2209 probe connector | `EBBCan:gpio22` | wired, **sensor not fitted yet**. Happy Hare `toolhead` sensor. Leave the pin empty until fitted |
 | Cutter | — | — | Filametrix-style needs no pins, only a cut position (X/Y) |
-| EMU MCUs (5 lanes) | CAN | UUIDs pending | lanes not ready yet. CAN reaches them through a Y splitter in the electronics bay (one leg to the toolhead, one to the EMU, which isn't connected yet). See F04 |
+| EMU MCUs (5 lanes) | CAN | UUIDs pending | EBB42 CAN v1.2.1 (STM32G0B1). Lanes wired (2026-12-27); boxes still being printed. CAN through the Y splitter in the electronics bay, see F04. **Katapult flashed over USB on 2026-12-27** (`firmware/README.md`). Klipper goes on over CAN, which also tests the wiring. USB DFU serials below |
 | Shelly Gen4 | network | IP | see F31 |
+
+**EMU lanes.** The USB DFU serial comes from the chip's ID, but the CAN UUID can't be worked out
+from it, so each UUID has to be matched to its lane on the printer.
+
+| Lane | USB DFU serial | CAN UUID |
+|---|---|---|
+| 1 | `205A31464D4D` | `2f3724a6f062` |
+| 2 | `207631694D4D` | `cd76bdd329fd` |
+| 3 | `2076317B4D4D` | `da968a6805b6` |
+| 4 | `20513156594D` | `cc1acf242d87` |
+| 5 (end of the chain, 120 Ω) | `207731704D4D` | `768a23505e1f` |
+
+**2026-12-27:** all 5 answer on CAN in Katapult (`flashtool.py -i can0 -q`), so the chain's wiring
+is good: `2f3724a6f062`, `768a23505e1f`, `cc1acf242d87`, `cd76bdd329fd`, `da968a6805b6`. Matched to
+lanes the same day (table above) by double-clicking RESET on one lane at a time, which puts it
+back in Katapult, so the query shows which one it is. Klipper `v0.14.0-0-gc9559fa0` on all 5.
+- **Dropouts during the matching (2026-12-27), cause unknown:** afterwards some lanes stopped
+  answering, first lanes 4 and 5, then lanes 2 and 3 (`No communication with MCU` from
+  `console.py`). Roughly the order they'd been through double-click + single RESET; lane 1 (done
+  last) never dropped. A Pi reboot doesn't help, because the boards stay powered. **A full
+  printer power cycle brought all 5 back**, and `console.py` then connected to each one.
+  CAN error counters stayed at 0 throughout.
+  - **Stable after the power cycle (2026-12-27):** all 5 connected, and again after 15+ min
+    untouched. Counters still 0, and RX `dropped` 0 (it had reached 1450 before the power cycle,
+    during the dropouts). The dropouts look tied to the double-click routine; if a lane ever goes
+    silent again, a full power cycle is the fix.
+- **Group queries can miss healthy lanes.** `canbus_query.py`, `flashtool.py -q` and Happy Hare's
+  menu (which builds its UUID list the same way) all ask every unconfigured board at once. On
+  2026-12-27 the menu's list was missing lane 5, which `console.py` then connected to straight
+  away. A lane missing from a group query isn't proof it's down; check it directly.
+- **To check one lane:** `~/klippy-env/bin/python -u ~/klipper/klippy/console.py -c can0 <uuid>`
+  (works with Klipper running, as long as the lane isn't in its config). `-u` matters if the
+  output is piped.
 
 ### F02 `[x]` GitHub access for autocommit
 - **Done 2026-12-09:**
@@ -171,8 +204,23 @@ Things from the old card that this repo doesn't hold:
   warnings. If Happy Hare's installer needs an entry, it adds it.
 
 ### F04 `[ ]` CAN topology: Y splitter = a branch on the bus
-- **Today:** the Octopus (the bridge), then a Y splitter in the bay. One leg goes to the SB2209.
-  The other leg is for the EMU, which isn't connected yet.
+- **Wired 2026-12-27 (user):**
+  ```
+  Octopus --- Y (user's own, no resistor) --- SB2209 (120 Ω) --- Cartographer
+                                          \-- EMU: lane 1 (PSF sensor) - lane 2 - ... - lane 5 (120 Ω)
+  ```
+  There's no separate EMU main board. Lane 1 carries the PSF sensor.
+- **Measured 2026-12-27, power off:** whole bus **40 Ω** (3 terminators). Lanes alone 120 Ω.
+  Printer side alone (no EMU) 60 Ω. Octopus alone 120 Ω. So **the Octopus's 120 Ω jumper is
+  fitted**. That was right while the bus ran from the Octopus to the toolhead, but with the EMU
+  leg the Octopus sits in the middle, at the Y.
+  - **Fix: remove the Octopus's jumper.** Expect about 60 Ω for the whole bus, and 120 Ω for the
+    printer side alone.
+  - **Deferred (user, 2026-12-27)** to the Blobifier install, when the printer gets opened
+    anyway: [P13](printer-todo.md). Until then it runs at 40 Ω, with the error counters checked.
+  - The toolhead leg has one terminator, on the SB2209. Strictly the leg ends at the
+    Cartographer. If its cable from the SB2209 is short (under about 30 cm, to confirm), it's a
+    short branch and the SB2209 keeps the terminator. Otherwise move it to the Cartographer.
 - **A daisy chain isn't possible here (user, 2026-12-09)**, so the Y stays.
 - **Why it matters:** CAN is meant to be one line with a 120 Ω terminator at each of its two
   ends.
@@ -185,7 +233,7 @@ Things from the old card that this repo doesn't hold:
 - **Check after the install (new card, Klipper running):**
   - `ip -details -statistics link show can0`: the error counters, bus-off and restarts should
     stay at or near 0.
-  - klippy.log stats: `bytes_retransmit` and `bytes_invalid` for `EBBCan` and `scanner`.
+  - klippy.log stats: `bytes_retransmit` and `bytes_invalid` for `EBBCan`, `cartographer` and the lanes.
 - **When the EMU is connected (Y topology):**
   - Terminate the far ends of the **two long legs**: the SB2209 and the last EMU board.
   - The Octopus sits at the Y, so its leg is short. **Remove its 120 Ω jumper.**
@@ -362,9 +410,22 @@ rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`
   - `run_current` stays at 0.55. Don't raise it: the motor is already very hot.
 - Add `max_extrude_only_distance` (about 200) and `max_extrude_cross_section` (about 5). The
   default of 50 mm makes Happy Hare's long extruder-only moves fail.
+  - **Happy Hare v4 sets these itself** (2026-12-27 dry run): `mmu/base/mmu_macro_vars.cfg` has an
+    `[extruder]` override with `max_extrude_only_distance: 200` and
+    `max_extrude_cross_section: 50`. Don't set them in `printer.cfg` too.
 - `microsteps: 16` is acceptable. Recheck `rotation_distance` after the gear changes, if any.
 
-### F24 `[ ]` Remove macros that Happy Hare replaces or wraps
+### F24 `[~]` Remove macros that Happy Hare replaces or wraps
+- **Done on `feat/happy-hare` (2026-12-27):** removed the local `PAUSE`, `RESUME`, `CANCEL_PRINT`
+  and `_TOOLHEAD_PARK_PAUSE_CANCEL` from `printer.cfg`. Happy Hare's
+  `mmu/optional/client_macros.cfg` provides all three. Their LED calls moved to `_LED_PAUSE`,
+  `_LED_RESUME` and `_LED_CANCEL` in `leds.cfg`, called through Happy Hare's hooks
+  (`user_pause_extension`, `user_resume_extension`, `user_cancel_extension` in `_MMU_CLIENT_VARS`,
+  set in its menu under Macro variables > Client macros).
+  - The old `PAUSE` parked at X/Y max − 5 with a 2 mm lift and a 1 mm retract. Happy Hare's park
+    comes from `_MMU_SEQUENCE_VARS`: check it after the install.
+  - **Still open:** `Load_FILAMENT`/`Unload_FILAMENT` (kept until the MMU loads reliably) and the
+    Spoolman macros (Happy Hare's `push` mode sets the active spool itself).
 - Local `PAUSE`, `RESUME`, `CANCEL_PRINT` and `_TOOLHEAD_PARK_PAUSE_CANCEL` (L585–748) are old
   copies that override `mainsail.cfg`. Delete them and customise through `_CLIENT_VARIABLE`.
 - Remove `Load_FILAMENT` / `Unload_FILAMENT` (L750–796). `MMU_LOAD`, `MMU_UNLOAD` and
@@ -383,11 +444,43 @@ rebuild and flash commands. The originals are on the Pi in `~/firmware-configs/`
 - Map out where the Blobifier, its brush, the cutter's cut position and the existing brush sit.
   Check none of them collide.
 - The Blobifier brush may replace `NOZZLE_CLEAN`.
+- **Happy Hare's Blobifier values (defaults in the first install, 2026-12-27), to measure:**
+  everything is measured from the back, at `Y = 350 − offset`.
+  - Tray: `purge_x` 10, `y_offset` 0, `tray_top` 0.7 (Z).
+  - Brush: `brush_start` 67 + `brush_width` 35, so X67–102, `brush_y_offset` 0, `brush_top` 6.
+  - `toolhead_x`/`toolhead_y` 70/50: the toolhead's size next to the nozzle. If the print lies
+    inside that area, the macro won't drop down to the tray or brush.
+  - **Physical layout (user, 2026-12-27):** the Blobifier is at the back left. The brush
+    `NOZZLE_CLEAN` uses isn't the Blobifier's, and the parts don't collide. The defaults overlap
+    on paper (Blobifier brush X67–102 vs `NOZZLE_CLEAN` X80–140, both at Y350) only because
+    they're defaults. Measure both brushes on the printer and correct the numbers.
+  - Servo angles (out 0 / in 180) and the shaker position (Z 2): check in the servo test.
 
 ### F27 `[ ]` Toolhead sensors, cutter, Blobifier config
 - These go in Happy Hare's `mmu_hardware.cfg` and `mmu_parameters.cfg`, plus the Blobifier
   macros. Needs the pins from F01.
 - Also check how much load is left on the SB2209 (see F13).
+- **Cutter (when fitted):** the first install (2026-12-27) has no toolhead cutter and uses tip
+  forming (`_MMU_FORM_TIP`). Then:
+  1. Run `./install.sh -i` on the real install. Turn on **Have toolhead cutter**, and set the
+     method to **cut tip** (`_MMU_CUT_TIP`).
+  2. Fill in the cut position (the X/Y where the lever meets its pin) and the blade and retract
+     lengths, all measured on the printer (F26).
+  3. Until then, tip forming may need tuning with `MMU_TEST_FORM_TIP`, especially for PETG.
+     OrcaSlicer's multi-material ramming and cooling moves stay off, because Happy Hare forms the
+     tip (F25).
+- **Blobifier: enabled in the first install (2026-12-27).** It's installed and wired, but not tested
+  yet. Servo `PB6`, bucket switch `^PB7` (Octopus BLTouch header, F01). Purge method Blobifier,
+  with Happy Hare controlling the in-print purge. Configuring it moves nothing: "servo initial angle
+  at startup" is off, so not even the servo moves at startup. The toolhead goes to the Blobifier
+  only on a tool change.
+  **Before the first tool change:**
+  1. Jog the nozzle to the purge point and the brush, and note X/Y/Z. Check the path clears
+     `NOZZLE_CLEAN`'s brush (X80–140, Y350) and, later, the cutter's pin (F26). Put the values in
+     Happy Hare's Blobifier variables.
+  2. Test the servo (tray up and down) and the bucket switch (`open`/`triggered`) without moving
+     the toolhead.
+  3. First purge by hand, slowly, Z raised, with a hand on the emergency stop.
 
 ---
 
