@@ -63,8 +63,19 @@ Nothing below can be configured without these.
 | Extruder entry sensor (top, closest to the entry) | SB2209 probe connector | `EBBCan:gpio21` | wired, **sensor not fitted yet**. Happy Hare `extruder` sensor. Leave the pin empty in Happy Hare until fitted |
 | Toolhead sensor (closest to the nozzle) | SB2209 probe connector | `EBBCan:gpio22` | wired, **sensor not fitted yet**. Happy Hare `toolhead` sensor. Leave the pin empty until fitted |
 | Cutter | — | — | Filametrix-style needs no pins, only a cut position (X/Y) |
-| EMU MCUs (5 lanes) | CAN | UUIDs pending | lanes not ready yet. CAN reaches them through a Y splitter in the electronics bay (one leg to the toolhead, one to the EMU, which isn't connected yet). See F04 |
+| EMU MCUs (5 lanes) | CAN | UUIDs pending | EBB42 CAN v1.2.1 (STM32G0B1). Lanes wired (2026-12-27); boxes still being printed. CAN through the Y splitter in the electronics bay, see F04. **Katapult flashed over USB on 2026-12-27** (`firmware/README.md`). Klipper goes on over CAN, which also tests the wiring. USB DFU serials below |
 | Shelly Gen4 | network | IP | see F31 |
+
+**EMU lanes.** The USB DFU serial comes from the chip's ID, but the CAN UUID can't be worked out
+from it, so each UUID has to be matched to its lane on the printer.
+
+| Lane | USB DFU serial | CAN UUID |
+|---|---|---|
+| 1 | `205A31464D4D` | pending |
+| 2 | `207631694D4D` | pending |
+| 3 | `2076317B4D4D` | pending |
+| 4 | `20513156594D` | pending |
+| 5 (end of the chain, 120 Ω) | `207731704D4D` | pending |
 
 ### F02 `[x]` GitHub access for autocommit
 - **Done 2026-12-09:**
@@ -171,8 +182,23 @@ Things from the old card that this repo doesn't hold:
   warnings. If Happy Hare's installer needs an entry, it adds it.
 
 ### F04 `[ ]` CAN topology: Y splitter = a branch on the bus
-- **Today:** the Octopus (the bridge), then a Y splitter in the bay. One leg goes to the SB2209.
-  The other leg is for the EMU, which isn't connected yet.
+- **Wired 2026-12-27 (user):**
+  ```
+  Octopus --- Y (user's own, no resistor) --- SB2209 (120 Ω) --- Cartographer
+                                          \-- EMU: lane 1 (PSF sensor) - lane 2 - ... - lane 5 (120 Ω)
+  ```
+  There's no separate EMU main board. Lane 1 carries the PSF sensor.
+- **Measured 2026-12-27, power off:** whole bus **40 Ω** (3 terminators). Lanes alone 120 Ω.
+  Printer side alone (no EMU) 60 Ω. Octopus alone 120 Ω. So **the Octopus's 120 Ω jumper is
+  fitted**. That was right while the bus ran from the Octopus to the toolhead, but with the EMU
+  leg the Octopus sits in the middle, at the Y.
+  - **Fix: remove the Octopus's jumper.** Expect about 60 Ω for the whole bus, and 120 Ω for the
+    printer side alone.
+  - **Deferred (user, 2026-12-27)** to the Blobifier install, when the printer gets opened
+    anyway: [P13](printer-todo.md). Until then it runs at 40 Ω, with the error counters checked.
+  - The toolhead leg has one terminator, on the SB2209. Strictly the leg ends at the
+    Cartographer. If its cable from the SB2209 is short (under about 30 cm, to confirm), it's a
+    short branch and the SB2209 keeps the terminator. Otherwise move it to the Cartographer.
 - **A daisy chain isn't possible here (user, 2026-12-09)**, so the Y stays.
 - **Why it matters:** CAN is meant to be one line with a 120 Ω terminator at each of its two
   ends.
@@ -185,7 +211,7 @@ Things from the old card that this repo doesn't hold:
 - **Check after the install (new card, Klipper running):**
   - `ip -details -statistics link show can0`: the error counters, bus-off and restarts should
     stay at or near 0.
-  - klippy.log stats: `bytes_retransmit` and `bytes_invalid` for `EBBCan` and `scanner`.
+  - klippy.log stats: `bytes_retransmit` and `bytes_invalid` for `EBBCan`, `cartographer` and the lanes.
 - **When the EMU is connected (Y topology):**
   - Terminate the far ends of the **two long legs**: the SB2209 and the last EMU board.
   - The Octopus sits at the Y, so its leg is short. **Remove its 120 Ω jumper.**
