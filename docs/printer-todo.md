@@ -347,6 +347,12 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     (`SET_FAN_SPEED`, with `MMU_FAN ENABLE=0`) click/buzz from the 100 Hz PWM, but Happy Hare's
     automatic mode only switches 0/100% (on at MCU ≥ 49 °C, off at ≤ 47 °C), so that never
     happens in normal use. A shorter `cycle_time` would fix it if partial speeds are ever needed.
+- **LED brightness: revisit after the first MMU print.** The LEDs are too bright. A 70% cap
+  (redefining Happy Hare's effects in a file included after `mmu/base/`; Klipper merges repeated
+  sections, later wins) worked but looked the same: the values are LED power, and the eye sees
+  70% power as ~85–90% brightness. It was removed on 2026-12-27; it's in the git history
+  (`mmu_overrides.cfg`, commit 2dc02ce). `(0.1, 0.1, 0.1)` looked good. The selected-gate white
+  uses all four channels (RGB + W), about double a plain white.
 - **Box 1 (lane 1) problems, 2026-12-27 — still need hardware debugging:**
   - The gear rubs the sides of the box: open it and check.
   - Its BME280 gives `START_NACK` on 118 again (it answered earlier). A loose or faulty connector

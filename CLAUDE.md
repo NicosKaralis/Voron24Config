@@ -22,7 +22,6 @@ lives at `~/printer_data/config` on a BTT Pi (user `biqu`). This checkout is a w
 |---|---|
 | `printer.cfg` | Main config: hardware, macros, and the `SAVE_CONFIG` block at the bottom |
 | `leds.cfg` | Toolhead LEDs: neopixel, `led_effect` effects, state table and `LED_STATE`/`LED_WARNING`/`LED_ERROR` (included). Also `EMU_LED_TEST`, a test of the EMU lane LEDs. Docs and swatches: `docs/LEDS.md`; after changing colours or states run `python3 docs/leds/make_swatches.py` |
-| `mmu_overrides.cfg` | Our overrides of Happy Hare's generated `mmu/base/*.cfg` (LED brightness capped at 70%). Klipper merges repeated sections and the later value wins, so edits here survive a Happy Hare reinstall. Change Happy Hare settings in its menu; put only what the menu can't do here |
 | `cleaner.cfg` | `NOZZLE_CLEAN` brush wipe macro (included) |
 | `config_backup.cfg` | `BACKUP_CFG` → runs `autocommit.sh` (included) |
 | `autocommit.sh` | Commits the Pi's changes, merges `main`, pushes. Run by cron (6 h), `BACKUP_CFG` and at shutdown. Logs to `~/printer_data/logs/autocommit.log` |
