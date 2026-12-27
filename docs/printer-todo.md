@@ -305,3 +305,15 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   3. Keep the Octopus → Y cable short (under about 30 cm).
   4. Power on and repeat the error-counter check.
 - **Closes:** F04.
+
+### P14 `[ ]` EMU environment sensors: turn each one on as its box goes in
+- **Why:** each lane's BME280 is in its box (LED cover). A configured sensor with no box connected
+  shuts Klipper down: `MCU 'unit0_gateN' I2C request to addr 118 reports error START_NACK`.
+  On 2026-12-27 only lane 1's box is connected.
+- **How:** `cd ~/Happy-Hare && ./install.sh -i -s`, then MMU Features / Additions > Environment
+  sensor h/w config: turn on **Gate N sensor** (lane N+1). Save with Merge (1), commit, then
+  `FIRMWARE_RESTART`. A gate that's off gets no `[temperature_sensor]` section and a blank entry
+  in `environment_sensors`.
+  - If a lane reports `START_NACK` on 118, set that gate's I2C address to 119 (0x77).
+- [~] Lane 1 (gate 0, on since 2026-12-27, check at the restart) · [ ] Lane 2 · [ ] Lane 3 ·
+  [ ] Lane 4 · [ ] Lane 5
