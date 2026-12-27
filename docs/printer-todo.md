@@ -314,6 +314,9 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   sensor h/w config: turn on **Gate N sensor** (lane N+1). Save with Merge (1), commit, then
   `FIRMWARE_RESTART`. A gate that's off gets no `[temperature_sensor]` section and a blank entry
   in `environment_sensors`.
+  - **Turning a gate back on resets its sensor to the menu defaults** (`AHT2X`, address 56): the
+    menu deletes a gate's settings when it's switched off. Set **Sensor type → BME280** again;
+    the address then becomes 118, on `i2c3_PB3_PB4`.
   - If a lane reports `START_NACK` on 118, set that gate's I2C address to 119 (0x77).
 - [~] Lane 1 (gate 0, on since 2026-12-27, check at the restart) · [ ] Lane 2 · [ ] Lane 3 ·
   [ ] Lane 4 · [ ] Lane 5
