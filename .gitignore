@@ -7,3 +7,5 @@ printer-[0-9]*_[0-9]*.cfg
 *.zip
 # Kconfig's backup, written by every `make menuconfig KCONFIG_CONFIG=firmware/<board>.config`.
 firmware/*.config.old
+# Happy Hare installer backups of printer.cfg, moonraker.conf and mmu/ (one set per install run).
+HH-backups/
