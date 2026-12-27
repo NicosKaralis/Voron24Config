@@ -295,6 +295,8 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   `ip -details -statistics link show can0` (bus errors, error-passive, bus-off, restarts near 0)
   and `bytes_retransmit` for `EBBCan` in klippy.log. If they rise, look at this before the next
   long print.
+- **Baseline 2026-12-27, 40 Ω, Klipper stopped, lanes in Katapult:** `ERROR-ACTIVE`, all error
+  counters 0, RX 6989 / TX 2038 packets with no errors or drops. An idle bus, not a print.
 - **How:**
   1. Printer off. Remove the jumper next to the Octopus's CAN connector (usually labelled `120R`;
      check BTT's Octopus manual first).

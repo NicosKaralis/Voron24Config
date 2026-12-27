@@ -71,11 +71,26 @@ from it, so each UUID has to be matched to its lane on the printer.
 
 | Lane | USB DFU serial | CAN UUID |
 |---|---|---|
-| 1 | `205A31464D4D` | pending |
-| 2 | `207631694D4D` | pending |
-| 3 | `2076317B4D4D` | pending |
-| 4 | `20513156594D` | pending |
-| 5 (end of the chain, 120 Ω) | `207731704D4D` | pending |
+| 1 | `205A31464D4D` | `2f3724a6f062` |
+| 2 | `207631694D4D` | `cd76bdd329fd` |
+| 3 | `2076317B4D4D` | `da968a6805b6` |
+| 4 | `20513156594D` | `cc1acf242d87` |
+| 5 (end of the chain, 120 Ω) | `207731704D4D` | `768a23505e1f` |
+
+**2026-12-27:** all 5 answer on CAN in Katapult (`flashtool.py -i can0 -q`), so the chain's wiring
+is good: `2f3724a6f062`, `768a23505e1f`, `cc1acf242d87`, `cd76bdd329fd`, `da968a6805b6`. Matched to
+lanes the same day (table above) by double-clicking RESET on one lane at a time, which puts it
+back in Katapult, so the query shows which one it is. Klipper `v0.14.0-0-gc9559fa0` on all 5.
+- **Dropouts during the matching (2026-12-27), cause unknown:** afterwards some lanes stopped
+  answering, first lanes 4 and 5, then lanes 2 and 3 (`No communication with MCU` from
+  `console.py`). Roughly the order they'd been through double-click + single RESET; lane 1 (done
+  last) never dropped. A Pi reboot doesn't help, because the boards stay powered. **A full
+  printer power cycle brought all 5 back**, and `console.py` then connected to each one.
+  Still to check: that all 5 keep answering after 15–30 min untouched. CAN error counters
+  stayed at 0 throughout.
+- **To check one lane:** `~/klippy-env/bin/python -u ~/klipper/klippy/console.py -c can0 <uuid>`
+  (works with Klipper running, as long as the lane isn't in its config). `-u` matters if the
+  output is piped.
 
 ### F02 `[x]` GitHub access for autocommit
 - **Done 2026-12-09:**

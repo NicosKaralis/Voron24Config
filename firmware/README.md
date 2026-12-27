@@ -8,6 +8,7 @@ in [../docs/findings.md](../docs/findings.md).
 |---|---|---|
 | `sb2209.config` | SB2209 toolhead (RP2040), CAN `7556092734cd` | 16 KiB bootloader (Katapult), CAN gpio4/gpio5, 1 Mbit, startup pin `gpio26` |
 | `octopus.config` | Octopus (STM32F446), USB-to-CAN bridge, CAN `baa23c61db8e` | 32 KiB bootloader (BTT's, **no Katapult**), 12 MHz crystal, USB-to-CAN bridge on PA11/PA12, CAN on PD0/PD1, 1 Mbit |
+| `ebb42.config` | 5 EMU lanes (EBB42 CAN v1.2.1, STM32G0B1), CAN UUIDs in F01 | 8 KiB bootloader (Katapult), 8 MHz crystal, CAN PB0/PB1, 1 Mbit. The menu hides the clock and CAN speed unless low-level options are on; the defaults are right |
 | `ebb42-katapult.config` | **Katapult** for the 5 EMU lanes (EBB42 CAN v1.2.1, STM32G0B1) | Katapult `v0.0.1-115-g3b973a4`, 8 MHz crystal, CAN PB0/PB1, 1 Mbit, application at 8 KiB (`0x8002000`), double-click reset enters the bootloader. Built in `~/katapult` |
 
 There's no file for the **Cartographer**: it uses Cartographer's ready-made firmware from
@@ -36,6 +37,9 @@ bridge, so flashing it takes the whole bus down.
   `python3 ~/katapult/scripts/flashtool.py -i can0 -u 7556092734cd -f ~/klipper/out/klipper.bin`
 - **Cartographer:**
   `python3 ~/katapult/scripts/flashtool.py -i can0 -u 370298fe694f -f <CartographerV3_..._CAN_1M_full_8kib_offset.bin>`
+- **EMU lanes (EBB42),** the same binary for all 5, one UUID at a time (UUIDs in F01):
+  `python3 ~/katapult/scripts/flashtool.py -i can0 -u <uuid> -f ~/klipper/out/klipper.bin`.
+  It ends with `Verification Complete` and `Programming Complete`.
 - **Octopus:**
   1. `python3 ~/katapult/scripts/flashtool.py -i can0 -u baa23c61db8e -r`. The board goes into
      DFU (`0483:df11`).
@@ -45,8 +49,8 @@ bridge, so flashing it takes the whole bus down.
   3. Then **power-cycle the printer**, after `sudo shutdown -h now`, because the Pi shares the
      PSU.
 
-Check afterwards: `~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0` must list all
-3 UUIDs.
+Check afterwards: `~/klippy-env/bin/python ~/klipper/scripts/canbus_query.py can0` must list every
+UUID. With Klipper running it only lists the boards that Klipper isn't connected to yet.
 
 ## EMU lanes (EBB42): Katapult over USB, once per board
 
@@ -67,3 +71,6 @@ CAN (F01).
    - Without `:leave` it exits by itself. Then you can read the flash back
      (`--dfuse-address 0x08000000:<size> -U readback.bin`, `cmp`) and press RESET.
 4. Unplug USB, **remove the USB power jumper**, then refit the 24 V/CAN connector.
+
+First Klipper flash over CAN: 2026-12-27, Klipper `v0.14.0-0-gc9559fa0`, all 5 verified with the
+same SHA.
