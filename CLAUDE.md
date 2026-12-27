@@ -5,10 +5,13 @@ lives at `~/printer_data/config` on a BTT Pi (user `biqu`). This checkout is a w
 
 ## How changes reach the printer
 
-- `autocommit.sh` runs on the Pi on a schedule. It runs `BACKUP_CFG`, which does
-  `git pull origin main --no-rebase`, then `git add .`, then a commit and a push to `main`.
+- `autocommit.sh` runs on the Pi every 6 h (cron), from the `BACKUP_CFG` macro and at every
+  shutdown. It commits the Pi's changes (`SAVE_CONFIG`, `moonraker-sql.db`, ...), merges
+  `origin/main`, and pushes to `main`. On a merge conflict it aborts and pushes nothing.
 - **Anything merged to `main` is pulled onto the printer at the next autocommit.** It takes
   effect at the next Klipper restart. Only merge to `main` once a change is ready to run.
+- The Pi pushes to `main` on its own, so fetch and merge `origin/main` into the feature branch
+  before merging it back.
 - Work goes on feature branches. The current one is `feat/firmware-upgrade`.
 - Don't commit unless asked.
 
@@ -20,6 +23,8 @@ lives at `~/printer_data/config` on a BTT Pi (user `biqu`). This checkout is a w
 | `leds.cfg` | Toolhead LEDs: neopixel, `led_effect` effects, state table and `LED_STATE`/`LED_WARNING`/`LED_ERROR` (included). Docs and swatches: `docs/LEDS.md`; after changing colours or states run `python3 docs/leds/make_swatches.py` |
 | `cleaner.cfg` | `NOZZLE_CLEAN` brush wipe macro (included) |
 | `config_backup.cfg` | `BACKUP_CFG` → runs `autocommit.sh` (included) |
+| `autocommit.sh` | Commits the Pi's changes, merges `main`, pushes. Run by cron (6 h), `BACKUP_CFG` and at shutdown. Logs to `~/printer_data/logs/autocommit.log` |
+| `scripts/` | Files installed on the Pi outside the config folder, e.g. `autocommit-on-shutdown.service` (systemd). Each one's header says how to install it |
 | `mainsail.cfg`, `timelapse.cfg`, `print_area_bed_mesh.cfg` | **Symlinks to paths on the Pi.** They don't resolve on the Mac, so don't edit them here |
 | `moonraker.conf` | Moonraker: Spoolman, WLED, update_manager |
 | `KlipperScreen.conf`, `crowsnest.conf`, `sonar.conf` | Pi services |

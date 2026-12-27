@@ -1,0 +1,28 @@
+# Runs autocommit.sh when the Pi shuts down or reboots, whatever asked for it: Home Assistant's
+# safe off (POST /machine/shutdown), Mainsail's Shutdown button, F31's power_off.sh, poweroff.
+#
+# Install on the Pi (a copy, not a link: a git pull mustn't change it under systemd):
+#   sudo cp ~/printer_data/config/scripts/autocommit-on-shutdown.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now autocommit-on-shutdown.service
+# Test without shutting down: `sudo systemctl stop` runs it, `start` re-arms it.
+
+[Unit]
+Description=Autocommit the Klipper config before shutdown or reboot
+# Units stop in the reverse order they started, so ExecStop runs while the network and
+# Moonraker (for the database snapshot) are still up.
+Wants=network-online.target
+After=network-online.target moonraker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=biqu
+ExecStart=/bin/true
+ExecStop=/usr/bin/bash /home/biqu/printer_data/config/autocommit.sh shutdown
+# Hard cap. The Shelly cuts power 90 s after HA arms it, and HA arms it only once
+# /machine/shutdown has returned (F31). 40 s plus the ~5 s halt stays well inside that.
+TimeoutStopSec=40
+
+[Install]
+WantedBy=multi-user.target
