@@ -5,3 +5,5 @@ printer-[0-9]*_[0-9]*.cfg
 .moonraker.conf.bkp
 # Mainsail/Moonraker backup archives (config, logs, gcodes).
 *.zip
+# Kconfig's backup, written by every `make menuconfig KCONFIG_CONFIG=firmware/<board>.config`.
+firmware/*.config.old
