@@ -505,20 +505,25 @@ The F31 build itself is not approved yet.
 - `[include timelapse.cfg]` is active while `[timelapse]` is commented out in `moonraker.conf`.
   If the slicer sends `TIMELAPSE_TAKE_FRAME`, it will error. Enable both or disable both.
 
-### F42 `[ ]` Stale files in the repo
-- `[Cartographer]350 Model VORON 2.4 AUG.cfg` has old UUIDs.
-- `input_shaper.cfg` refers to a USB ADXL with `cs_pin: btt_adxl345:None`.
-- Also: `printer-2025*.cfg`, `.moonraker.conf.bkp`, `gcodes-20261016-115616.zip` (12.7 MB),
-  `logs-*.zip`, `config-*.zip`.
-- `moonraker-sql.db` (about 720 KB) is re-committed on every autocommit run.
-- **`.moonraker.conf.bkp`:** Moonraker rewrites it on every start (a copy of
-  `moonraker.conf`), so the Pi's clone always shows it as modified, and a `git pull` refuses
-  until it's restored (seen 2026-12-09). Untrack it (`git rm --cached`) and add it to
-  `.gitignore`.
-- **Installers edit `moonraker.conf` on the Pi:** e.g. `led_effect` appended its update entry.
-  Add update entries in the repo, and on the Pi `git restore` the installer's edit before
-  pulling.
-- Decide what to delete or move out, and what to add to `.gitignore`.
+### F42 `[~]` Stale files in the repo
+- **Done 2026-12-27:** removed from the repo; they're still in the git history (last in
+  `6192f85`) if anything is ever needed from them:
+  - `[Cartographer]350 Model VORON 2.4 AUG.cfg`: the vendor config with old UUIDs.
+  - `input_shaper.cfg`: a USB ADXL with `cs_pin: btt_adxl345:None`. Input shaping uses the
+    Cartographer's ADXL (F30).
+  - `printer-20251227_161355.cfg`, `printer-20260101_184947.cfg`: `SAVE_CONFIG` backups.
+  - `gcodes-20261016-115616.zip` (12.7 MB), `logs-20251229-180509.zip`,
+    `config-20260102-005948.zip`, `config-20261124-122347.zip`.
+  - `.moonraker.conf.bkp`: untracked. Moonraker rewrites it on every start, so the Pi's clone
+    always showed it as modified and `git pull` refused until it was restored (seen 2026-12-09).
+- `.gitignore` now covers `printer-YYYYMMDD_HHMMSS.cfg` (Klipper's `SAVE_CONFIG` backups),
+  `.moonraker.conf.bkp` and `*.zip`, so `autocommit.sh`'s `git add .` can't add them back.
+- **Still open:**
+  - `moonraker-sql.db` (about 720 KB) is re-committed on every autocommit run. Decide together
+    with the autocommit / Klipper-Backup choice in F03.
+  - **Installers edit `moonraker.conf` on the Pi:** e.g. `led_effect` appended its update entry.
+    Add update entries in the repo, and on the Pi `git restore` the installer's edit before
+    pulling.
 
 ### F43 `[~]` LED status macros unused
 - **Was:** the `STATUS_*` macros from `stealthburner_leds.cfg` were never called, so the LEDs
