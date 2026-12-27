@@ -123,9 +123,17 @@ Nothing below can be configured without these.
 
 Things from the old card that this repo doesn't hold:
 - [x] CAN interface config: the image already ships the same one (1 Mbit, qlen 1024).
-- [ ] Crontab for `biqu`: `0 */6 * * * /usr/bin/bash /home/biqu/printer_data/config/autocommit.sh >/dev/null 2>&1`.
+- [x] Crontab for `biqu`: `0 */6 * * * /usr/bin/bash /home/biqu/printer_data/config/autocommit.sh >/dev/null 2>&1`.
   **Decision 2026-12-09: stays off until `feat/firmware-upgrade` is merged to `main`.** Merged
   on 2026-12-27. It pushes to `main`, which is why it had to wait.
+  - **Enabled 2026-12-27**, after a `BACKUP_CFG` run and a shell run (`no local changes`).
+    A second run from the Mainsail console does commit the database: Mainsail stores its
+    console history there (`mainsail` / `gcodehistory`).
+  - **Also at shutdown (2026-12-27):** `scripts/autocommit-on-shutdown.service` runs it from
+    `ExecStop` on every shutdown or reboot, whatever asked for it (HA's safe off, Mainsail, F31).
+    Capped at 40 s (`TimeoutStopSec`) to stay inside the Shelly's 90 s (F31). The script takes
+    a lock (`.git/autocommit.lock`), since cron, `BACKUP_CFG` and shutdown can overlap. Test on
+    the printer: [P12](printer-todo.md).
   - **Klipper-Backup instead: not taken (2026-12-27).** This repo is two-way (`main` is also how
     changes reach the printer), so the script was fixed instead.
   - **`autocommit.sh` rewritten (2026-12-27):**
@@ -476,7 +484,9 @@ hard-cut the Pi.
     between the two runs.
 - [x] Password question settled: the Shelly has **no** password (plan 26 A9, `auth_en: false`),
   so the script needs no credentials.
-- [x] Measure the Pi's halt time (2026-12-09): about **5 s**. `toggle_after` stays at **90 s**
+- [x] Measure the Pi's halt time (2026-12-09): about **5 s**. **Since 2026-12-27** the
+  shutdown autocommit (F03) runs first, capped at 40 s, so the halt can take up to about 45 s.
+  Still inside `toggle_after: 90`, so plan 26's timings hold; re-measure in P12. `toggle_after` stays at **90 s**
   on purpose, as a safety margin (user's decision), so plan 26's 3 min check is unchanged.
 - [x] `gcode_shell_command` installed on the new card (via KIAUH).
 - [x] Check that Mainsail's host "Shutdown" works, which proves Moonraker has shutdown

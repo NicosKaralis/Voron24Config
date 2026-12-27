@@ -264,3 +264,21 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   - **2026-12-23, from watching it:** it should travel to the brush without lowering first. As
     it is, it smears the residue on the nozzle. Watch the moves on the printer before changing
     it.
+
+### P12 `[ ]` Autocommit at shutdown
+- **Why:** F03 added `scripts/autocommit-on-shutdown.service`, so the Pi commits and pushes the
+  config before every shutdown. It must finish (or give up) well before the Shelly cuts power,
+  90 s after HA arms it (F31).
+- **How:**
+  1. `git pull origin main`, then install the unit as its header says (`cp`, `daemon-reload`,
+     `enable --now`).
+  2. Dry run without shutting down: `sudo systemctl stop autocommit-on-shutdown`. The log
+     (`~/printer_data/logs/autocommit.log`) must show `--- autocommit start (shutdown)` and
+     `--- autocommit done`. Then `sudo systemctl start autocommit-on-shutdown` to re-arm it.
+  3. Real run from HA's safe off, with the printer idle. Time from the shutdown call to the Pi
+     going silent (e.g. `ping` from the Mac). Expect well under 45 s.
+  4. After the next power-on: the log shows the shutdown run, and GitHub has its commit if
+     anything had changed.
+- **If it takes too long or fails:** the cap stops it at 40 s and the halt goes on. Check the log
+  (network already down? lock held by a cron run?).
+- **Closes:** F03's shutdown hook; re-measures F31's halt time.

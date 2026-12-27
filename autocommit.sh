@@ -1,7 +1,9 @@
 #!/bin/bash
 # Back up ~/printer_data/config to GitHub and pull in what has been merged to main.
 #
-# Run by cron every 6 h and by the BACKUP_CFG macro (config_backup.cfg). Steps:
+# Run by cron every 6 h, by the BACKUP_CFG macro (config_backup.cfg) and at every shutdown or
+# reboot (scripts/autocommit-on-shutdown.service). An optional first argument labels the run
+# in the log and the commit message, e.g. "shutdown". Steps:
 #   1. Snapshot Moonraker's database into the config folder (moonraker-sql.db).
 #   2. Commit local changes (SAVE_CONFIG, KlipperScreen, Happy Hare state...), if any.
 #   3. Merge origin/main. On a conflict the merge is aborted and nothing is pushed, so
@@ -44,8 +46,13 @@ version_of() {
   git -C "$1" describe --always --tags --long 2>/dev/null || echo unknown
 }
 
-log "--- autocommit start"
+trigger=${1:-}
+log "--- autocommit start${trigger:+ ($trigger)}"
 cd "$config_folder" || fail "no config folder at $config_folder"
+
+# Cron, BACKUP_CFG and the shutdown run can overlap: one at a time.
+exec 9> .git/autocommit.lock
+flock -w 25 9 || fail "another autocommit is still running"
 
 current=$(git symbolic-ref --short -q HEAD)
 [ "$current" = "$branch" ] || fail "on branch '${current:-detached}', not '$branch'. Not touching it."
@@ -83,7 +90,7 @@ if git diff --cached --quiet; then
 else
   git diff --cached --stat
   mainsail_ver=$(head -n 1 "$mainsail_folder/.version" 2>/dev/null || echo unknown)
-  git commit -q -m "Autocommit from $(date '+%F %T')" \
+  git commit -q -m "Autocommit from $(date '+%F %T')${trigger:+ ($trigger)}" \
     -m "Klipper version: $(version_of "$klipper_folder")" \
     -m "Moonraker version: $(version_of "$moonraker_folder")" \
     -m "Mainsail version: $mainsail_ver" || fail "git commit"
