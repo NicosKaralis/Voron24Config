@@ -309,7 +309,8 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
 ### P14 `[ ]` EMU boxes: sensor and gear direction for each box as it goes in
 - **Why:** each lane's BME280 is in its box (LED cover). A configured sensor with no box connected
   shuts Klipper down: `MCU 'unit0_gateN' I2C request to addr 118 reports error START_NACK`.
-  On 2026-12-27 only lane 1's box is connected.
+  On 2026-12-27 boxes are still missing parts on lanes 3–5, so their sensors stay off in the
+  config until the boxes go in.
 - **How:** `cd ~/Happy-Hare && ./install.sh -i -s`, then MMU Features / Additions > Environment
   sensor h/w config: turn on **Gate N sensor** (lane N+1). Save with Merge (1), commit, then
   `FIRMWARE_RESTART`. A gate that's off gets no `[temperature_sensor]` section and a blank entry
@@ -330,10 +331,25 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   pins) for all 5 gates.
 - **LEDs (2026-12-27, lane 1):** colour order `GRBW` and the chain order (button board LEDs 1–4,
   box LED 5) confirmed with `SET_LED` (with `MMU_LED ENABLE=0`).
-- **Box 1 (lane 1) problems, 2026-12-27:**
+- **Lane tests, 2026-12-27** (all lanes on the bus, no PTFE to the PSF yet):
+  - Gates 1–4 (lanes 2–5): load, move in and out, and eject correctly. Entry/exit sensors OK.
+  - **BME280s on lanes 3–5 (gates 2–4) checked:** a temporary hand edit of
+    `mmu_hardware_unit0.cfg` (removed afterwards, never committed) added `unit0_Env2..4` at 118
+    on `i2c3_PB3_PB4`. All three answered with sensible temperature, pressure and humidity, as
+    did lane 2's `unit0_Env1`. Turn them on in the menu when each box goes in.
+  - LEDs: buttons and box LED work on lanes 2, 3 and 5. **Lane 4's box LED (LED 5) stays dark**:
+    check whether the LED or its wiring is faulty.
+  - Fans: `MMU_FAN GATE=1 FAN_FORCED=1` (100%) is nearly silent. Partial speeds
+    (`SET_FAN_SPEED`, with `MMU_FAN ENABLE=0`) click/buzz from the 100 Hz PWM, but Happy Hare's
+    automatic mode only switches 0/100% (on at MCU ≥ 49 °C, off at ≤ 47 °C), so that never
+    happens in normal use. A shorter `cycle_time` would fix it if partial speeds are ever needed.
+- **Box 1 (lane 1) problems, 2026-12-27 — still need hardware debugging:**
   - The gear rubs the sides of the box: open it and check.
   - Its BME280 gives `START_NACK` on 118 again (it answered earlier). A loose or faulty connector
     is suspected. Gate 0's sensor is off until it's fixed, and gate 1's is on instead.
-- [~] Lane 1 (gate 0: Klipper ready, LEDs OK; gear rubbing and BME280 to fix) ·
-  [x] Lane 2 (gate 1, 2026-12-27: +50 loads, entry/exit sensors OK, BME280 on) · [ ] Lane 3 ·
-  [ ] Lane 4 · [ ] Lane 5
+- [~] Lane 1 (gate 0: Klipper ready, LEDs OK; gear rubbing and BME280 to fix)
+- [x] Lane 2 (gate 1, 2026-12-27: +50 loads, entry/exit sensors OK, BME280 on)
+- [~] Lane 3 (gate 2, 2026-12-27: moves, sensors, LEDs, BME280 checked; box and sensor to turn on)
+- [~] Lane 4 (gate 3, 2026-12-27: moves, sensors, BME280 checked; box LED dark; box and sensor
+  to turn on)
+- [~] Lane 5 (gate 4, 2026-12-27: moves, sensors, LEDs, BME280 checked; box and sensor to turn on)
