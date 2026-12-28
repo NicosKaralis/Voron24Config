@@ -223,6 +223,10 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   - The user pushed the filament by hand from the spool side, and it fed again without an
     unload/load. So the hotend was clear, and the resistance was **upstream** (spool to
     extruder), with the gears' grip not enough to overcome it.
+- **2026-12-28, likely cause found:** the old red PTFE tube (spool/EMU to toolhead) was visibly
+  kinked in several places, which fits the upstream resistance above. Replaced by a new
+  4 × 2.5 mm tube (the EMU BOM spec) when the EMU's bowden went in. Confirm with the next long
+  print.
   - No heat build-up in klippy.log (chamber about 37 °C, board about 61 °C, hotend 250 ± 2 °C).
   - Next: drag test of the filament path, check the gear tension, then fewer retractions in Orca
     (`retraction_minimum_travel` is 1 mm, `reduce_crossing_wall` off).
@@ -347,6 +351,31 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     (`SET_FAN_SPEED`, with `MMU_FAN ENABLE=0`) click/buzz from the 100 Hz PWM, but Happy Hare's
     automatic mode only switches 0/100% (on at MCU ≥ 49 °C, off at ≤ 47 °C), so that never
     happens in normal use. A shorter `cycle_time` would fix it if partial speeds are ever needed.
+- **PTFE, 2026-12-28:** new 4 × 2.5 mm tubes (EMU BOM). Combiner (8 ports) to each lane, measured
+  from the combiner to the tube end (not counting the inside of the box, connector to gear):
+  lane 1 36 cm · lane 2 44 cm · lane 3 56 cm · lane 4 65 cm · lane 5 73 cm · bypass 105 cm.
+  Combiner to toolhead: new tube too. All 6 used ports move filament freely by hand; 2 unused.
+  Use these to sanity-check `MMU_CALIBRATE_BOWDEN`: the differences between the gates' calibrated
+  lengths should match the differences here (lane 2 − lane 1 ≈ 80 mm, and so on).
+- **2026-12-28: the front idler axles (`Idler_Roller_Axle`) are broken on lanes 2–5.** Only lane 1's
+  is intact, and lane 1 has its own problems (gear rubbing, BME280). The EMU assembly guide says
+  to print the `Idler_Roller_Axle` and the `[a]_Stepper_Tension_Arm` with **999 walls** (solid),
+  or they break. Reprint 4 axles solid (and check the tension arms), using the bypass or lane 1.
+- **2026-12-28, all box sensors disconnected** for the rebuild. Gate 1's sensor is still configured,
+  so Klipper will shut down with `START_NACK` on `unit0_gate1` at the next power-on: turn it off in
+  the menu (`./install.sh -i -s`, Environment sensor h/w config), Merge, `FIRMWARE_RESTART`.
+- **Plan (2026-12-28):**
+  1. Print the 4 (or 5) idler axles through the bypass, one at a time, testing each by hand:
+     every `mmu_exit_N` Open (lane filament behind the combiner), `MMU_RECOVER LOADED=0`,
+     `MMU_SELECT BYPASS=1` (Happy Hare 4 allows the bypass on any design; `show_bypass` only
+     affects the UIs), feed by hand, load with `Load_FILAMENT`. Slice with no `T0`–`T4`.
+  2. Rebuild box 2 and fit it on lane 1. In the menu, gate 0's sensor on (BME280), the others
+     off. If gate 0 then answers, lane 1's sensor fault was in box 1; if not, in lane 1's wiring.
+  3. Lane 1 only: gear direction and sensors, PSF check and `MMU_CALIBRATE_PSENSOR`,
+     `MMU_CALIBRATE_GEAR`, `MMU_CALIBRATE_BOWDEN` (check against the 36 cm tube), toolhead
+     distances (EMU `docs/software_setup/07-manual-toolhead-calibration.md`), `MMU_LOAD` /
+     `MMU_UNLOAD` a few times. Then single-filament prints from lane 1 (no `T` commands).
+     Multi-colour waits for F25, F26 and F27.
 - **LED brightness: revisit after the first MMU print.** The LEDs are too bright. A 70% cap
   (redefining Happy Hare's effects in a file included after `mmu/base/`; Klipper merges repeated
   sections, later wins) worked but looked the same: the values are LED power, and the eye sees
