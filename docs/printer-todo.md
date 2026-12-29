@@ -223,9 +223,18 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
   - The user pushed the filament by hand from the spool side, and it fed again without an
     unload/load. So the hotend was clear, and the resistance was **upstream** (spool to
     extruder), with the gears' grip not enough to overcome it.
+- **2026-12-28:** the old red PTFE tube (spool/EMU to toolhead) was visibly kinked in several
+  places and was replaced by a new 4 × 2.5 mm tube (the EMU BOM spec). **It wasn't the cause:**
+  the next prints (idler axles, PETG, through the bypass) still under-extruded, with the full path
+  and with a single tube straight to the toolhead (PSF out). They printed fine while the user spun
+  the spool by hand ahead of the extruder, so the resistance was still upstream.
   - No heat build-up in klippy.log (chamber about 37 °C, board about 61 °C, hotend 250 ± 2 °C).
-  - Next: drag test of the filament path, check the gear tension, then fewer retractions in Orca
-    (`retraction_minimum_travel` is 1 mm, `reduce_crossing_wall` off).
+- **2026-12-28, cause found:** the push-fit fitting at the extruder's filament entry was a
+  different one, **without teeth**, so it didn't hold the tube. Replaced; the next axle printed
+  correctly. **Left:** one more axle through the full bypass path (external → combiner → PSF →
+  toolhead), then a long print to close this.
+  - If it comes back: fewer retractions in Orca (`retraction_minimum_travel` is 1 mm,
+    `reduce_crossing_wall` off), and check the Clockwork 2's tension.
 - **Why:** F23 switched the extruder from stealthChop to spreadCycle early, after a 9 h PETG
   print stopped extruding at 8:30 h (very hot motor, nearly empty spool, V-shaped groove in
   the filament at the gears).
@@ -347,19 +356,120 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     (`SET_FAN_SPEED`, with `MMU_FAN ENABLE=0`) click/buzz from the 100 Hz PWM, but Happy Hare's
     automatic mode only switches 0/100% (on at MCU ≥ 49 °C, off at ≤ 47 °C), so that never
     happens in normal use. A shorter `cycle_time` would fix it if partial speeds are ever needed.
+- **PTFE, 2026-12-28:** new 4 × 2.5 mm tubes (EMU BOM). Combiner (8 ports) to each lane, measured
+  from the combiner to the tube end (not counting the inside of the box, connector to gear):
+  lane 1 36 cm · lane 2 44 cm · lane 3 56 cm · lane 4 65 cm · lane 5 73 cm · bypass 105 cm.
+  Combiner to toolhead: new tube too. All 6 used ports move filament freely by hand; 2 unused.
+  Use these to sanity-check `MMU_CALIBRATE_BOWDEN`: the differences between the gates' calibrated
+  lengths should match the differences here (lane 2 − lane 1 ≈ 80 mm, and so on).
+- **2026-12-28: the front idler axles (`Idler_Roller_Axle`) are broken on lanes 2–5.** Only lane 1's
+  is intact, and lane 1 has its own problems (gear rubbing, BME280). The EMU assembly guide says
+  to print the `Idler_Roller_Axle` and the `[a]_Stepper_Tension_Arm` with **999 walls** (solid),
+  or they break. Reprint 4 axles solid (and check the tension arms), using the bypass or lane 1.
+- **2026-12-28, all box sensors disconnected** for the rebuild. Gate 1's sensor is still configured,
+  so Klipper will shut down with `START_NACK` on `unit0_gate1` at the next power-on: turn it off in
+  the menu (`./install.sh -i -s`, Environment sensor h/w config), Merge, `FIRMWARE_RESTART`.
+- **Plan (2026-12-28):**
+  1. Print the 4 (or 5) idler axles through the bypass, one at a time, testing each by hand:
+     every `mmu_exit_N` Open (lane filament behind the combiner), `MMU_RECOVER LOADED=0`,
+     `MMU_SELECT BYPASS=1` (Happy Hare 4 allows the bypass on any design; `show_bypass` only
+     affects the UIs), feed by hand, load with `Load_FILAMENT`. Slice with no `T0`–`T4`.
+  2. Rebuild box 2 and fit it on lane 1. In the menu, gate 0's sensor on (BME280), the others
+     off. If gate 0 then answers, lane 1's sensor fault was in box 1; if not, in lane 1's wiring.
+  3. Lane 1 only: gear direction and sensors, PSF check and `MMU_CALIBRATE_PSENSOR`,
+     `MMU_CALIBRATE_GEAR`, `MMU_CALIBRATE_BOWDEN` (check against the 36 cm tube), toolhead
+     distances (EMU `docs/software_setup/07-manual-toolhead-calibration.md`), `MMU_LOAD` /
+     `MMU_UNLOAD` a few times. Then single-filament prints from lane 1 (no `T` commands).
+     Multi-colour waits for F25, F26 and F27.
 - **LED brightness: revisit after the first MMU print.** The LEDs are too bright. A 70% cap
   (redefining Happy Hare's effects in a file included after `mmu/base/`; Klipper merges repeated
   sections, later wins) worked but looked the same: the values are LED power, and the eye sees
   70% power as ~85–90% brightness. It was removed on 2026-12-27; it's in the git history
   (`mmu_overrides.cfg`, commit 2dc02ce). `(0.1, 0.1, 0.1)` looked good. The selected-gate white
   uses all four channels (RGB + W), about double a plain white.
-- **Box 1 (lane 1) problems, 2026-12-27 — still need hardware debugging:**
+- **Box 1 (lane 1) problems, 2026-12-27** (found 2026-12-28/29, see below):
   - The gear rubs the sides of the box: open it and check.
   - Its BME280 gives `START_NACK` on 118 again (it answered earlier). A loose or faulty connector
-    is suspected. Gate 0's sensor is off until it's fixed, and gate 1's is on instead.
-- [~] Lane 1 (gate 0: Klipper ready, LEDs OK; gear rubbing and BME280 to fix)
-- [x] Lane 2 (gate 1, 2026-12-27: +50 loads, entry/exit sensors OK, BME280 on)
+    is suspected.
+- **2026-12-28/29, lanes 1 and 2 debugged** (boxes moved between lanes to isolate faults; "box on
+  lane N" below means the box now fitted there):
+  - **Lane 1's motor shook instead of turning:** the black motor wire wasn't making contact (a bad
+    crimp, plastic under the clip). Re-crimped; it then ran. The "gear rubbing" on lane 1 was most
+    likely this, not the box.
+  - **Lane 1's motor and LED cables were then swapped by mistake.** The gear driver shut itself
+    down (`GSTAT drv_err=1`, `reset=1`) the moment a filament insert started the automatic preload.
+    It pushed 24 V into the box's hatch PCB, whose single LED is now **stuck on blue** (its data out
+    is unconnected, so nothing else was hit). Swapped back.
+  - **After that, lane 1's motor shook again.** Measured: one coil pair 4.3 Ω (good), the other
+    open. Still to find: the cable (probably the black crimp again) or the motor. Measure the open
+    pair at the motor itself, then end to end on the cable. If the cable and motor are fine and it
+    still shakes, lane 1's TMC2209 is damaged, and the EBB42 is replaced (Katapult, Klipper, new
+    `canbus_uuid` for `unit0_gate0` in the menu).
+  - **BME280:** not the address (lane 1 NACKed at 118 and at 119) and not lane 1's board. Swapping
+    the boxes made both sensors answer. Wiggling the cable on the box now on lane 2 gave
+    `START_NACK` on `unit0_gate1` 2 times out of 3: **a loose contact in that box's sensor wiring
+    or module.** Not acceptable for prints (a BME read error shuts Klipper down).
+  - Gates 0 and 1 sensors are on in the menu (`unit0_Env0`, `unit0_Env1`, BME280 at 118).
+- **To do next (user, 2026-12-29):**
+  - Box on lane 1: replace the hatch PCB's LED (stuck blue).
+  - Box on lane 2: replace the BME280 with one from another box, and fit a new idler axle.
+  - Print one more axle through the full bypass path (see P10).
+  - **Calibrate everything.** Uncalibrated so far: HH logged a move as 874 mm, but
+    `MMU_TEST_MOVE MOVE=874` after ejecting pushed clearly more filament than that. Start with
+    `MMU_CALIBRATE_GEAR` on each lane (its rotation distance is still the default 22.73), then
+    the bowden lengths (compare with the tube lengths above).
+- **2026-12-29, lane 1 calibration and Blobifier setup (in progress):**
+  - Lane 1's motor works again. Gear: `MMU_CALIBRATE_GEAR MEASURED=101.1` → rotation distance
+    **22.9817** (saved in `mmu_vars.cfg`).
+  - Bowden: the first `T0` failed at HH's limit (`bowden_homing_max` 2000 + `extruder_homing_max`
+    300). `bowden_homing_max` raised to **3000** in the menu. Lane 1's bowden auto-calibrated to
+    **2475.4 mm** (very long; shorten the tubes later and recalibrate every lane).
+  - PSF (`MMU_CALIBRATE_PSENSOR`): compression **0.9654**, tension **0.0783**, neutral **0.5219**,
+    set in the menu (Sync Feedback Buffer > Buffer config > Tuning params). `analog_gamma` stays 1.0.
+  - **Blobifier measured** (pins `PB6` servo / `^PB7` bucket, from F01). Servo arm re-indexed so the
+    tray retracts; no buzzing at 0/180. Values set live with `SET_GCODE_VARIABLE`, then written
+    into `_BLOBIFIER_VARS` in `mmu/base/mmu_macro_vars.cfg` on the Pi (2026-12-29):
+    `purge_x` 5, `y_offset` 0, `tray_top` −0.5, `brush_start` 85, `brush_width` 42,
+    `brush_y_offset` 0, `brush_top` 4, `toolhead_x` 38 (33 measured + 5), `toolhead_y` 47 (41.5 + 5).
+    `brush_clearance_x` 20 (parks at X65, clear air above the bucket). `BLOBIFIER PURGE_LENGTH=50`
+    worked. Open: the bucket switch only registers when hit (print a spacer); travel and wipe at
+    10000 mm/min feel abrupt (maybe lower). The Blobifier's brush is the same one `NOZZLE_CLEAN` uses
+    (`BLOBIFIER_CLEAN` wipes exactly X85–127 at Z4; `NOZZLE_CLEAN` X80–140 at Z3).
+  - **Unload/load problems:** the first `MMU_UNLOAD` pulled 110.3 mm with the extruder
+    (`toolhead_extruder_to_nozzle` 70.3 + 40 margin) but the filament was still held at the toolhead,
+    so the gear slipped 680 mm and chewed it. The tip was thin, not stuck. The toolhead's PTFE tube
+    popped out under the PSF's push. Then `T0` loaded short: the Blobifier purge produced nothing, and
+    the old colour oozed after the wipe. The toolhead values are HH's preset for a Stealthburner CW2
+    Dragon HF (70.3 / 12.4 / residual 30.6), never measured. A second `MMU_UNLOAD` worked with help.
+  - **Next:** measure the toolhead with the EMU doc
+    [`07-manual-toolhead-calibration.md`](https://github.com/DW-Tas/EMU/blob/main/docs/software_setup/07-manual-toolhead-calibration.md):
+    step 0 cold pull (`MMU_COLD_PULL MATERIAL=petg`, filament fed by hand to the gears, tube off),
+    then A (clean, tension off, to the nozzle shoulder), B (to the gears), C (after a dirty unload).
+    `extruder_to_nozzle` = A − B, `entry_to_extruder` = B, `residual` = A − C. Mark at the same face
+    of the toolhead fitting every time. Enter all three in the menu (Toolhead sensors/settings >
+    Toolhead dimensions) in one go. Menu currently unchanged (residual 30.6).
+  - **Orca set up for the EMU (2026-12-29)** per EMU doc `05-slicer-setup.md`: printer profile
+    "Voron 2.4 350 0.4 nozzle - EMU", print profile "0.20mm@Voron EMU - Voron Parts". The start
+    G-code calls `PRINT_START … PRIME=0`, then `MMU_START_LOAD_INITIAL_TOOL`, then `PRIME_LINE`
+    (new macro in `printer.cfg`; **the Pi needs it before an EMU-profile print**). A 2-tool slice
+    checked OK. Flush multiplier 1.0 is a project setting (saved in the .3mf, not a preset). Nozzle
+    volume has no effect without a cutter (identical G-code at 0 and 5); leave 0. Still to set:
+    prime volume (45 now; meltzone × 2.4, estimate from the residual A − C), and the swap times
+    from `MMU_STATS` after a few prints.
+- [~] Lane 1 (gate 0: gear, bowden and PSF calibrated; toolhead values to measure; hatch LED stuck
+  blue)
+- [~] Lane 2 (gate 1: motor OK; BME280 contact loose, replace the sensor; new axle needed)
 - [~] Lane 3 (gate 2, 2026-12-27: moves, sensors, LEDs, BME280 checked; box and sensor to turn on)
 - [~] Lane 4 (gate 3, 2026-12-27: moves, sensors, BME280 checked; box LED dark; box and sensor
   to turn on)
 - [~] Lane 5 (gate 4, 2026-12-27: moves, sensors, LEDs, BME280 checked; box and sensor to turn on)
+
+### P15 `[ ]` Hotend fan noise
+- **2026-12-28:** the Stealthburner's hotend fan (the bottom one, always on while the hotend is
+  above 50 °C: `[heater_fan hotend_fan]`, `EBBCan:gpio14`) makes odd noises during the first
+  print after the Happy Hare install. Possibly worn bearings; it may need replacing.
+- **Check:** with the printer cold, spin it by hand (gritty, wobbly or slow to stop = bearing),
+  and look for a cable or debris touching the blades. Run `SET_HEATER_TEMPERATURE` above 50 °C
+  to hear it alone.
+- **Why it matters:** it cools the heat break. If it slows or stops, heat creep can jam the
+  filament, which looks like an extrusion problem (compare P10).
