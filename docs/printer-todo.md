@@ -472,6 +472,13 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     first cut. Tune the EMU side (gear/idler grip, bowden friction, spool side). Orca excluded bed
     area around the pin (about `0x232, 21x232, 21x264, 0x264`). Blobifier `shake_accel` 10000 >
     printer limit 5000.
+    From the first 2-colour print (2027-01-01, "short" test, T0→T1 at layer 8):
+    - `NOZZLE_CLEAN` parks the head next to the brush. The Blobifier then lowers the head where it
+      is, and the nozzle hits the brush a little. Park away from the brush (or raise Z) before the
+      Blobifier's first move.
+    - The Blobifier bucket has a ledge the side of the Stealthburner rests on while the macros aim
+      and shake the bucket. The bottom-left gantry screw hit it, because of the colour change
+      (prime) tower.
   - **Orca set up for the EMU (2026-12-29)** per EMU doc `05-slicer-setup.md`: printer profile
     "Voron 2.4 350 0.4 nozzle - EMU", print profile "0.20mm@Voron EMU - Voron Parts". The start
     G-code calls `PRINT_START … PRIME=0`, then `MMU_START_LOAD_INITIAL_TOOL`, then `PRIME_LINE`
