@@ -479,6 +479,29 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     - The Blobifier bucket has a ledge the side of the Stealthburner rests on while the macros aim
       and shake the bucket. The bottom-left gantry screw hit it, because of the colour change
       (prime) tower.
+    - During the Blobifier purge after a swap (`sync_purge: 1`), sync feedback keeps raising gate
+      1's rotation distance: 22.96 → 25.97 on the "short" test, 22.98 → 27.84 (+21%) on the "tall"
+      test. It stays about 23 while printing and is reset after the swap; FlowGuard never
+      tripped. The box feeds more than the extruder takes during the purge. Look at the purge
+      with sync on against the sync feedback settings (`sync_feedback_*`, `flowguard_max_relief`).
+    - Lane 1 (gate 0) with a light spool (spool 11, about 22% left): it feeds fine, but on unload the
+      one-way bearing doesn't drive the spool, so the filament isn't re-spooled and had to be
+      wound back by hand. Check the respool drive with a light spool (friction, spool contact).
+      On the 6-piece test it also caused a tangle-prevention "high tension" on gate 0 mid-print.
+    - 6-piece test (T1 start, swaps at layers 1, 2 and 3): about 4 mm X and Y layer shift (towards
+      front-right) at 0.8 mm. Cause: the Blobifier bucket shaker head, moved to clear the gantry's
+      bottom-left screw, was put back wrong and hit the toolhead when the bucket was aimed at swap
+      3. After the shift the final cut missed the depressor and hit its side (emergency stop; arm
+      and depressor checked OK). The shaker head is removed for now; it needs a better head that
+      clears the gantry screw.
+    - Swap 3 of that print: the first cut didn't go through (filament didn't clear the extruder
+      entry sensor after 110.6 mm). HH's retry cut again and unloaded fine. First incomplete cut in
+      about 9; watch whether it repeats.
+    - Blobs: the first-load blob stuck to the nozzle and was dragged along the prime line; a blob
+      also landed on the prime tower (lump, back-left). Needs a cleaner separation after the purge.
+    - Prime tower interior: layers with no swap are only a wall plus 3 lines about 5.75 mm apart,
+      and the swap layer bridges over them at up to 90 mm/s (`wipe_tower_max_purge_speed`). Test 50
+      first; then internal ribs (`prime_tower_enable_framework`) or `prime_tower_infill_gap`.
   - **Orca set up for the EMU (2026-12-29)** per EMU doc `05-slicer-setup.md`: printer profile
     "Voron 2.4 350 0.4 nozzle - EMU", print profile "0.20mm@Voron EMU - Voron Parts". The start
     G-code calls `PRINT_START … PRIME=0`, then `MMU_START_LOAD_INITIAL_TOOL`, then `PRIME_LINE`
