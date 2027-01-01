@@ -448,6 +448,30 @@ Status: `[ ]` open · `[x]` done. Note the date and the result next to each one.
     `extruder_to_nozzle` = A − B, `entry_to_extruder` = B, `residual` = A − C. Mark at the same face
     of the toolhead fitting every time. Enter all three in the menu (Toolhead sensors/settings >
     Toolhead dimensions) in one go. Menu currently unchanged (residual 30.6).
+  - **FilamATrix cutter + 2 toolhead sensors (2027-01-01):** extruder (entry) sensor
+    `^EBBCan:gpio21`, toolhead sensor `^EBBCan:gpio22`, both NC D2F switches (filament opens the
+    switch). Depressor pin fixed on the left frame: touch X16, fully pressed X0.5, Y248 (cut
+    along X). Hotend PTFE is 2.5 mm ID cut by hand to 12.8 mm; replace with 2 mm ID. Cold pull
+    (PETG) clean at `PULL_TEMP=85` (100 stretched too much). `MMU_CALIBRATE_TOOLHEAD CLEAN=1`
+    measured `toolhead_extruder_to_nozzle` 41.7 (preset 70.3), `toolhead_sensor_to_nozzle` 33.9
+    (62.2), `toolhead_entry_to_extruder` 13.8 (12.4). The cold probe stops about 21 mm above the
+    nozzle (something in the Dragon HF's heated zone that only passes hot filament), so its
+    nozzle numbers are wrong on this hotend; `DIRTY=1` stopped at the same place (22.3 =
+    meaningless). Hot measurements instead: plastic after 56 mm on a clean-nozzle load, toolhead
+    sensor released after 60.3 mm retracting from the nozzle.
+    **Saved (menu):** `toolhead_sensor_to_nozzle` 56.0, `toolhead_extruder_to_nozzle` 63.8
+    (56 + 7.8 gears→sensor), `toolhead_entry_to_extruder` 13.8, `toolhead_residual_filament` 5
+    (hot load counts show an almost empty nozzle after a hot unload; ±10 mm noise, so tune from
+    real tool changes: purge should flow at once, no drip before it). `CUT=1` (arm held):
+    `blade_pos` 40.4, `retract_length` 35.4, pushback 15. First real cut on 2027-01-01 worked.
+    Lessons: release the arm when "Calibration Results (cut tip)" appears (the unload's DEBUG
+    line isn't shown in the console); holding it made the box chew a notch ~2.5 m back from the
+    tip, which later stopped loads at the toolhead until cut off.
+  - **Open, later:** the box slips while pulling filament back on unload (mid-bowden, no clicks,
+    it just stops moving the filament): +520 mm on lane 1 earlier, +597 mm on lane 2 after the
+    first cut. Tune the EMU side (gear/idler grip, bowden friction, spool side). Orca excluded bed
+    area around the pin (about `0x232, 21x232, 21x264, 0x264`). Blobifier `shake_accel` 10000 >
+    printer limit 5000.
   - **Orca set up for the EMU (2026-12-29)** per EMU doc `05-slicer-setup.md`: printer profile
     "Voron 2.4 350 0.4 nozzle - EMU", print profile "0.20mm@Voron EMU - Voron Parts". The start
     G-code calls `PRINT_START … PRIME=0`, then `MMU_START_LOAD_INITIAL_TOOL`, then `PRIME_LINE`
